@@ -5,6 +5,7 @@ import type { MetricasHorario } from "./scoring";
 
 export interface GenerarOpciones {
   maxResultados?: number;
+  diversificar?: boolean;
   maxMs?: number;
   onProgreso?: (hecho: number, considerados: number) => void;
   fijados?: Record<string, string>;
@@ -116,6 +117,9 @@ export function generarHorarios(
   });
 
   const optimos: Array<{ horario: Horario[]; score: number; m: MetricasHorario }> = [];
+  // En una sala reservamos parte del cupo para otros patrones de descanso.
+  const alternativas = new Map<string, (typeof optimos)[number]>();
+  const cupo = opciones?.diversificar ? Math.floor(maxResultados / 3) : 0;
   const ocupado: Ocupado = {};
   const ruta: Horario[] = [];
   let considerados = 0;
@@ -136,8 +140,24 @@ export function generarHorarios(
       if (ventaja > 0) hasta = medio;
       else desde = medio + 1;
     }
+    let candidata: (typeof optimos)[number] | undefined;
+    if (cupo && metricas.minutosHuecos >= 15) {
+      for (const [dia, sesiones] of Object.entries(ocupado)) {
+        if (sesiones.length < 2) continue;
+        const lista = [...sesiones].sort((a, b) => a.inicio - b.inicio);
+        for (let i = 1; i < lista.length; i++) {
+          const inicio = lista[i - 1].fin, fin = lista[i].inicio;
+          if (fin - inicio < 15) continue;
+          const clave = [dia, inicio, fin].join("/");
+          const previa = alternativas.get(clave);
+          if (previa ? previa.score >= score : alternativas.size >= 600) continue;
+          candidata ??= { horario: ruta.slice(), score, m: metricas };
+          alternativas.set(clave, candidata);
+        }
+      }
+    }
     if (desde < maxResultados) {
-      optimos.splice(desde, 0, { horario: ruta.slice(), score, m: metricas });
+      optimos.splice(desde, 0, candidata ?? { horario: ruta.slice(), score, m: metricas });
       if (optimos.length > maxResultados) optimos.pop();
     }
     if (onProgreso) {
@@ -183,6 +203,12 @@ export function generarHorarios(
   const restriccionesRelajadas: string[] = [];
 
   if (!candidatas.some((lista) => lista.length === 0)) paso(0);
+
+  if (cupo && optimos.length === maxResultados) {
+    const extra = [...new Set(alternativas.values())].filter(o => !optimos.includes(o))
+      .sort((a, b) => b.score - a.score).slice(0, cupo);
+    optimos.splice(maxResultados - extra.length, extra.length, ...extra);
+  }
 
   const horarios = optimos.map((o) => {
     const sesiones = o.horario.flatMap((h) => h.opcion.sesiones);

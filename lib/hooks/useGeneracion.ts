@@ -6,7 +6,7 @@ import type { Curso, Preferencias, ResultadoGeneracion } from "@/lib/model";
 export function useGeneracion(
   activo: boolean, cursos: Curso[], seleccionados: Set<string>,
   creditos: Record<string, number>, prefs: Preferencias,
-  docentes: Preferencias["docentesPorCurso"], fijados: Record<string, string>
+  docentes: Preferencias["docentesPorCurso"], fijados: Record<string, string>, diversificar = false
 ) {
   const consulta = useMemo(() => {
     if (!activo) return null;
@@ -16,9 +16,9 @@ export function useGeneracion(
     return {
       cursos: elegidos,
       prefs: { ...prefs, docentesPorCurso: Object.fromEntries(Object.entries(docentes).filter(([codigo]) => seleccionados.has(codigo))) },
-      opciones: { maxResultados: 60, maxMs: 2000, fijados },
+      opciones: { maxResultados: 60, maxMs: 2000, fijados, diversificar },
     };
-  }, [activo, cursos, seleccionados, creditos, prefs, docentes, fijados]);
+  }, [activo, cursos, seleccionados, creditos, prefs, docentes, fijados, diversificar]);
 
   const [respuesta, setRespuesta] = useState<{ consulta: NonNullable<typeof consulta>; resultado: ResultadoGeneracion | null } | null>(null);
 

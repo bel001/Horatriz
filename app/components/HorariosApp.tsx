@@ -13,12 +13,15 @@ import { useGeneracion } from "@/lib/hooks/useGeneracion";
 import { Stepper } from "./ui";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
-import { CirclePlay } from "lucide-react";
+import { CirclePlay, UsersRound } from "lucide-react";
 import { useEstadoHorarios } from "@/lib/hooks/useEstadoHorarios";
 import { PasoTexto } from "./pasos/PasoTexto";
 
 
 const loading = () => <p role="status" className="p-10 text-center text-muted">Preparando tu horario…</p>;
+const Juntos = dynamic(() => import("./juntos/Juntos"), { ssr: false,
+  loading: () => <p role="status" className="my-2 text-center text-sm text-accent">Abriendo Horatriz Juntos…</p>,
+});
 const Guia = dynamic(() => import("./Guia").then((m) => m.Guia), {
   loading: () => <p className="fixed inset-x-0 top-0 z-40 bg-soft p-3 text-center font-semibold text-accent" role="status">Abriendo la guía…</p>,
 });
@@ -27,7 +30,7 @@ const PasoCursosResultados = dynamic(() => import("./pasos/PasoCursosResultados"
 const PasoResultados = dynamic(() => import("./pasos/PasoResultados").then((m) => m.PasoResultados), { loading });
 const Guardados = dynamic(() => import("./Guardados").then((m) => m.Guardados), { loading });
 
-export default function HorariosApp() {
+export default function HorariosApp({ permitirSalas = false }: { permitirSalas?: boolean }) {
   const {
     paso,
     setPaso,
@@ -64,8 +67,42 @@ export default function HorariosApp() {
   } = useEstadoHorarios();
 
   const [origen, setOrigen] = useState(1);
-  const [modal, setModal] = useState<"ayuda" | "portal" | "guardados" | null>(null);
-  const generacion = useGeneracion(paso === 2, cursos, seleccionados, creditos, prefs, docPref, fijados);
+  const [modal, setModal] = useState<"ayuda" | "portal" | "guardados" | "juntos" | null>(null);
+  const [enSala, activarSala] = useState(false);
+  const [invitacion, invitar] = useState("");
+  const [montarSala, montar] = useState(false);
+  const [seleccion, elegir] = useState<{ resultado: ResultadoGeneracion | null; indice: number } | null>(null);
+  const generacion = useGeneracion(paso === 2, cursos, seleccionados, creditos, prefs, docPref, fijados, enSala);
+  const indice = seleccion?.resultado === generacion.resultado ? seleccion.indice : 0;
+
+  function abrirSala() {
+    montar(true);
+    setModal("juntos");
+  }
+
+  useEffect(() => {
+    if (!permitirSalas) return;
+    const abrirEnlace = () => {
+      const codigo = new URLSearchParams(location.hash.slice(1)).get("sala");
+      if (codigo) {
+        invitar(codigo.toUpperCase().slice(0, 8));
+        abrirSala();
+      }
+    };
+    abrirEnlace();
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- recuperar la sesión local de esta pestaña
+      if (sessionStorage.getItem("horatriz-sala")) montar(true);
+    } catch {}
+    window.addEventListener("hashchange", abrirEnlace);
+    return () => window.removeEventListener("hashchange", abrirEnlace);
+  }, [permitirSalas]);
+
+  const accesoSala = permitirSalas && !enSala && (
+    <button type="button" onClick={abrirSala} className="link-action min-h-9 rounded-full bg-[#4b4edc] px-3.5 text-[13px] text-white hover:bg-[#393db8]">
+      <UsersRound size={17} /> Armar con amigos
+    </button>
+  );
   const puedeVer = filas.some((f) => !f.ignorada && filaValida(f));
 
   useEffect(() => {
@@ -182,15 +219,27 @@ export default function HorariosApp() {
                 <path d="M3 8Q45-2 105 6" stroke="#ffc548" strokeWidth="5" strokeLinecap="round" />
               </svg></span>
             </h1>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <p className="text-sm font-medium text-muted sm:text-base">Combina tus cursos sin cruces.</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
+              <p className="text-sm font-medium text-muted max-md:w-full sm:text-base">Combina tus cursos sin cruces.</p>
               <button type="button" className="link-action min-h-9 rounded-full border border-indigo-200 bg-surface px-3 text-[13px] dark:border-line"
                 onClick={() => setModal("ayuda")}>
                 <CirclePlay size={18} /> Guía paso a paso
               </button>
+              {accesoSala}
             </div>
           </div>
         )}
+        {montarSala && (
+          <Juntos abierto={modal === "juntos"} invitacion={invitacion} onAbrir={abrirSala} onActividad={activarSala}
+            onCerrar={() => {
+              if (location.hash.startsWith("#sala=")) history.replaceState(null, "", location.pathname + location.search);
+              setModal(null);
+            }}
+            resultado={generacion.resultado} calculando={generacion.calculando} paso={paso}
+            indice={indice} borradores={borradores} bloqueos={prefs.restricciones.bloquesPersonales}
+            onElegir={i => { elegir({ resultado: generacion.resultado, indice: i }); setModal(null); }} />
+        )}
+        {paso > 0 && accesoSala && <div className="mt-4 text-center">{accesoSala}</div>}
         <div className="my-5 sm:my-7 [@media(min-width:768px)_and_(max-height:850px)]:my-4">
           <Stepper paso={paso} puedeRevisar={!!filas.length} puedeVer={puedeVer} navegar={navegar} />
         </div>
@@ -229,6 +278,8 @@ export default function HorariosApp() {
             compartido={compartido}
             onCompartir={compartir}
             {...generacion}
+            indice={indice}
+            elegir={elegir}
             onAbrirGuardados={() => setModal("guardados")}
             onGuardarBorrador={guardarBorrador}
             onVolver={() => setPaso(1)}
@@ -236,7 +287,7 @@ export default function HorariosApp() {
           />
         )}
       </main>
-      <Footer />
+      <Footer enSala={enSala} />
       {(modal === "ayuda" || modal === "portal") && (
         <Guia pasoInicial={paso} mostrarPortal={modal === "portal"} onCerrar={() => setModal(null)} />
       )}

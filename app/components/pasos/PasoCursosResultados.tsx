@@ -42,7 +42,7 @@ export function PasoCursosResultados({
   sinLiga,
   compartido,
   onCompartir,
-  resultado,
+  resultado, indice, elegir,
   calculando, fallo, onAbrirGuardados,
   onGuardarBorrador,
   onVolver,
@@ -65,6 +65,8 @@ export function PasoCursosResultados({
   compartido: boolean;
   onCompartir: () => void;
   resultado: ResultadoGeneracion | null;
+  indice: number;
+  elegir: (seleccion: { resultado: ResultadoGeneracion | null; indice: number }) => void;
   calculando: boolean;
   fallo: boolean;
   onAbrirGuardados: () => void;
@@ -73,7 +75,6 @@ export function PasoCursosResultados({
   onAgregarMas?: () => void;
 }) {
 
-  const [seleccion, elegir] = useState({ resultado, indice: 0 });
   const [preferencias, verPreferencias] = useState(false);
   const [configurar, verConfig] = useState(false);
   const [ampliado, ampliar] = useState(false);
@@ -104,7 +105,6 @@ export function PasoCursosResultados({
   }, [busqueda, cursos]);
 
   const horarios = resultado?.horarios ?? [];
-  const indice = seleccion.resultado === resultado ? seleccion.indice : 0;
   const actual = horarios[indice];
   const todos = seleccionados.size === cursos.length;
   const totalCreditos = cursos.reduce((suma, c) => suma + (seleccionados.has(c.codigo) ? creditos[c.codigo] ?? c.creditos ?? 0 : 0), 0);
