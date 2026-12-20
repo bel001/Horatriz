@@ -1,0 +1,66 @@
+<svg viewBox="0 0 360 192" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <linearGradient id="cover" x2=".4" y2="1"><stop stop-color="#858aff"/><stop offset="1" stop-color="#4d50ed"/></linearGradient>
+    <linearGradient id="page" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".8" stop-color="#fcfdff"/><stop offset="1" stop-color="#e0e6ff"/></linearGradient>
+    <linearGradient id="gold" x2=".8" y2=".8"><stop stop-color="#ffe781"/><stop offset="1" stop-color="#ffb731"/></linearGradient>
+    <path id="star" d="M0-10Q1-2 8 0Q1 2 0 10Q-1 2-8 0Q-1-2 0-10Z"/>
+    <g id="ring"><circle cy="13" r="6" fill="#272a78" stroke="none"/><rect x="-4.4" y="-10" width="8.8" height="26" rx="4.4" fill="#ffcc55"/><path d="M-1.5-5V8" stroke="white" opacity=".7" stroke-width="2"/></g>
+  </defs>
+  <ellipse cx="178" cy="170" rx="133" ry="8" fill="#afb6fa" opacity=".58"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Plane and its looping path -->
+    <path d="M22 111C65 126 101 75 67 73C39 71 70 122 120 62" stroke="#8b91ef" stroke-width="2.1" stroke-dasharray="5 6"/>
+    <g transform="translate(37 47) rotate(-12)" stroke="#4544b2" stroke-width="2">
+      <path d="M0 0L55-10 14 12Z" fill="#fff"/><path d="M14 12L55-10 17 24Z" fill="#9095fb"/>
+      <path d="M17 24L22 14 55-10Z" fill="#6063e8"/><path d="M22 14L55-10 34 29Z" fill="#fff"/>
+    </g>
+    <use href="#star" transform="translate(96 92) scale(.9)" fill="#ffbf39"/>
+    <use href="#star" transform="translate(58 133) scale(.7)" fill="#787afa"/>
+    <use href="#star" transform="translate(254 30) scale(1.15)" fill="#ffc335" stroke="#e5a125"/>
+    <use href="#star" transform="translate(322 91)" fill="#8185fc"/>
+    <path d="M294 101l5-6m-1 14 10-2m-16 10 6 3M117 42l-7-5m13-3-2-7" stroke="#777bfd" stroke-width="3.5"/>
+    <circle cx="36" cy="86" r="3" fill="#fed164"/><circle cx="277" cy="23" r="3" fill="#afb2ff"/>
+    <circle cx="114" cy="14" r="2.7" fill="#999dfe"/><circle cx="322" cy="137" r="3" fill="#ffbd32"/>
+    <g stroke="#212659" stroke-width="3">
+      <!-- Calendar, with an offset back cover and a curled page -->
+      <g transform="translate(105 62) rotate(-7)">
+        <path d="M16 15Q17 4 28 4H132Q145 4 145 19L150 110Q151 119 141 119H16Z" fill="#4043b8"/>
+        <path d="M13 14Q13 0 28 0H126Q140 0 139 14L133 102Q132 117 119 117H8Q-2 117 1 104Z" fill="url(#cover)"/>
+        <path d="M16 32H136l-6 68q-1 11-13 11H10q-8 0-7-9Z" fill="#c6ceff"/>
+        <path d="M10 30H138C136 57 133 84 123 98Q119 104 112 104H-3Q10 86 10 30Z" fill="url(#page)"/>
+        <path d="M15 25l1-10q1-9 11-9h87" stroke="#a6b3ff" stroke-width="3"/>
+        <use href="#ring" x="34"/><use href="#ring" x="71"/><use href="#ring" x="108"/>
+        <g stroke="none">
+          <ellipse cx="37" cy="74" rx="10" ry="5.5" fill="#ffb1a7"/><ellipse cx="103" cy="74" rx="10" ry="5.5" fill="#ffb1a7"/>
+          <ellipse cx="46" cy="63" rx="5.4" ry="8" fill="#1b214a"/><ellipse cx="94" cy="63" rx="5.4" ry="8" fill="#1b214a"/>
+          <circle cx="47.5" cy="60" r="1.8" fill="#fff"/><circle cx="95.5" cy="60" r="1.8" fill="#fff"/>
+        </g>
+        <path d="M60 72Q70 86 80 72" stroke-width="4"/>
+      </g>
+      <!-- Pencil -->
+      <g transform="translate(298 41) rotate(25)">
+        <rect x="-10" y="-5" width="20" height="103" rx="7" fill="#ff9891"/>
+        <path d="M-10 10H10V96L0 119-10 96Z" fill="url(#gold)"/>
+        <path d="M-4 20V90" stroke="#fff2a8" stroke-width="4"/>
+        <path d="M-10 96l5-3 5 3 5-3 5 3-10 23Z" fill="#ffebc4"/>
+        <path d="M-3 112h6l-3 7Z" fill="#242650"/>
+        <path d="M-10 8H10V17H-10Z" fill="#dee4fe"/>
+      </g>
+      <!-- Books -->
+      <path d="M206 149h91v22h-91q-14-11 0-22Z" fill="#6566ed"/>
+      <path d="M299 153h-77q-8 7 0 14h77q-5-6 0-14Z" fill="#fff"/>
+      <path d="M280 148v-21h-65v21Z" fill="#ffb638"/>
+      <path d="M210 127h68q11 11 0 22h-68q-10-11 0-22Z" fill="#ffc954"/>
+      <path d="M209 131h58q7 7 0 14h-58q-6-7 0-14Z" fill="#fff"/>
+      <path d="M221 138v16l6-4 6 4v-16Z" fill="#fa8d82" stroke-width="2"/>
+      <path d="M253 160h37M240 138h19" stroke="#c4c9ef" stroke-width="2"/>
+      <!-- Little clock -->
+      <g transform="translate(94 140) rotate(-10)">
+        <circle r="32" cx="5" fill="#f59d30"/><circle r="32" fill="url(#gold)"/>
+        <circle r="24" fill="#fffef5" stroke-width="2.5"/>
+        <path d="M0-13V0l9 6" stroke-width="4"/><circle r="3.5" fill="#252257" stroke-width="1"/>
+        <path d="M0 18v1M-19 0h1M18 0h1" stroke-width="2.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -75,8 +75,7 @@ export async function leerArchivoComoTexto(file: File): Promise<string> {
   }
 
   const pdfjs = await import("pdfjs-dist");
-  const workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
-  pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
   const lineas: string[] = [];
@@ -95,7 +94,7 @@ export async function leerArchivoComoTexto(file: File): Promise<string> {
           items.push({
             str,
             x: it.transform[4],
-            y: it.transform[5],
+            y: -it.transform[5],
             width: it.width ?? 0,
           });
         }
@@ -108,7 +107,7 @@ export async function leerArchivoComoTexto(file: File): Promise<string> {
   const resultadoPdf = lineas.join("\n").trim();
   if (!resultadoPdf || resultadoPdf.length < 10) {
     throw new Error(
-      "PDF_ESCANADO: El PDF es una imagen escaneada sin texto seleccionable. Usa la pestaña '📷 Subir foto' para procesarlo mediante OCR."
+      "El PDF no contiene texto seleccionable. Sube una captura de la tabla en Usar foto."
     );
   }
   return resultadoPdf;

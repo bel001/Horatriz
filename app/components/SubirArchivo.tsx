@@ -1,105 +1,101 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FileUp, ImagePlus, LoaderCircle } from "lucide-react";
 import { leerArchivoComoTexto } from "@/lib/lectorArchivos";
-import { Btn, Card } from "./ui";
+import { leerFoto } from "./OcrUpload";
 
-type Estado = "idle" | "cargando" | "error";
-
-const ACEPTADOS = ".txt,.csv,.xlsx,.xls,.pdf";
-
-export function SubirArchivo({ onTexto }: { onTexto: (texto: string) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [estado, setEstado] = useState<Estado>("idle");
-  const [nombre, setNombre] = useState("");
+export function SubirArchivo({ metodo, onTexto, onFoto }: {
+  metodo: "texto" | "archivo" | "foto";
+  onTexto: (texto: string) => void;
+  onFoto: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const tarea = useRef<AbortController | null>(null);
+  const tipoTarea = useRef<"foto" | "archivo" | null>(null);
+  const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+  const foto = metodo === "foto";
 
-  const manejarArchivo = async (file: File) => {
-    if (!file) return;
-    setError("");
-    setNombre(file.name);
-    setEstado("cargando");
-    try {
-      const texto = await leerArchivoComoTexto(file);
-      onTexto(texto);
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo leer el archivo. Verifica que el formato sea válido."
-      );
-      setEstado("error");
+  async function leer(file: File, imagen: boolean) {
+    if (tarea.current) return;
+    if (imagen && !file.type.startsWith("image/")) {
+      setError("Elige una imagen JPG, PNG o WebP.");
+      return;
     }
-  };
+    const ctrl = new AbortController();
+    tarea.current = ctrl;
+    tipoTarea.current = imagen ? "foto" : "archivo";
+    setMensaje(imagen ? "Preparando la imagen…" : "Leyendo el archivo…");
+    setError("");
+    try {
+      const valor = imagen ? await leerFoto(file, ctrl.signal, setMensaje) : await leerArchivoComoTexto(file);
+      if (!ctrl.signal.aborted) onTexto(valor);
+    } catch (err) {
+      if (!ctrl.signal.aborted) {
+        setError(imagen
+          ? "No pudimos leer la foto. Comprueba tu conexión o prueba con una captura más nítida."
+          : err instanceof Error ? err.message : "No pudimos abrir el archivo. Intenta pegar la tabla.");
+      }
+    } finally {
+      if (tarea.current === ctrl) {
+        tarea.current = null;
+        setMensaje("");
+      }
+    }
+  }
 
+  useEffect(() => () => {
+    tarea.current?.abort();
+    tarea.current = null;
+  }, []);
+
+  useEffect(() => {
+    function pegar(e: ClipboardEvent) {
+      const archivo = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+      if (!archivo || tarea.current || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      onFoto();
+      void leer(archivo, true);
+    }
+    window.addEventListener("paste", pegar);
+    return () => window.removeEventListener("paste", pegar);
+  });
+
+  // Mantener este componente montado permite pegar una captura desde el área de texto.
+  useEffect(() => {
+    if (tipoTarea.current === metodo && tarea.current) return;
+    tarea.current?.abort();
+    tarea.current = null;
+    setMensaje("");
+    setError("");
+  }, [metodo]);
+
+  if (metodo === "texto") return null;
+  const Icono = foto ? ImagePlus : FileUp;
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
-          1. Sube tu archivo de oferta académica
-        </h2>
-        <span className="text-xs text-zinc-400">TXT · CSV · XLSX · XLS · PDF</span>
-      </div>
-
-      <div
+    <div className="flex flex-1 flex-col gap-4">
+      <input ref={input} type="file" accept={foto ? "image/*" : ".txt,.csv,.xlsx,.xls,.pdf"} className="hidden"
+        onChange={(e) => {
+          const archivo = e.target.files?.[0];
+          e.target.value = "";
+          if (archivo) void leer(archivo, foto);
+        }} />
+      <button type="button" disabled={!!mensaje} onClick={() => input.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          const f = e.dataTransfer.files?.[0];
-          if (f) void manejarArchivo(f);
+          const archivo = e.dataTransfer.files[0];
+          if (archivo) void leer(archivo, foto);
         }}
-        className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-6 py-10 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/50 dark:border-zinc-700 dark:bg-zinc-950/50 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/30"
-        onClick={() => inputRef.current?.click()}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACEPTADOS}
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) void manejarArchivo(f);
-          }}
-        />
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-10 w-10 text-zinc-400 dark:text-zinc-500">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6" />
-          <path d="M9 13h6M9 17h4" />
-        </svg>
-        <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-          Arrastra tu archivo aquí o{" "}
-          <span className="text-emerald-600 dark:text-emerald-400">
-            selecciona un archivo
-          </span>
-        </p>
-        <p className="text-xs text-zinc-400">
-          Se procesa en tu navegador, no se sube a ningún servidor.
-        </p>
-      </div>
-
-      {estado === "cargando" && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-          <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 animate-spin text-emerald-600" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M21 12a9 9 0 1 1-6.2-8.56" />
-          </svg>
-          <span>
-            Leyendo <span className="font-medium">{nombre}</span>…
-          </span>
-        </div>
-      )}
-
-      {error && (
-        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-          {error}
-          <div className="mt-2">
-            <Btn variant="secondary" onClick={() => setError("")}>
-              Entendido
-            </Btn>
-          </div>
-        </div>
-      )}
-    </Card>
+        className="flex min-h-56 flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-indigo-300 bg-field p-5 text-center text-sm text-muted hover:bg-soft dark:border-indigo-700">
+        {mensaje ? <><LoaderCircle className="animate-spin text-accent" size={32} /><span role="status">{mensaje}</span></> :
+          <><Icono size={38} className="text-accent" />
+            <strong className="text-base text-accent">{foto ? "Elige una foto o pega una captura" : "Elige o arrastra tu archivo"}</strong>
+            <span>{foto ? "JPG, PNG o WebP" : "TXT, CSV, Excel o PDF con texto"}</span></>}
+      </button>
+      <p className="text-sm text-muted">{foto ? "La primera vez se descargará el lector de texto en español." : "Si usas Excel, coloca los cursos en la primera hoja."}</p>
+      {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}</p>}
+    </div>
   );
 }

@@ -14,12 +14,6 @@ export function HeatmapView({
   diasConClase: Dia[];
 }) {
   // Build occupancy via solapan (preciso), bucket = [h*60, (h+1)*60)
-  const occupied = (dia: Dia, h: number) => {
-    const bIni = h * 60;
-    const bFin = bIni + 60;
-    return sesiones.some((s) => s.dia === dia && solapan(s.inicio, s.fin, bIni, bFin));
-  };
-
   const maxOverlap = (dia: Dia, h: number) => {
     const bIni = h * 60;
     const bFin = bIni + 60;
@@ -31,23 +25,23 @@ export function HeatmapView({
   return (
     <div>
       <div className="overflow-x-auto">
-        <div className="min-w-[520px]">
-          <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-1 text-[10px] font-bold">
+        <div className="min-w-[216px]">
+          <div className="grid grid-cols-[34px_repeat(7,minmax(0,1fr))] gap-0.5 text-[9px] sm:gap-1 sm:text-[10px] font-bold">
             <div />
             {DIAS.slice(0, 7).map((d) => (
               <div
                 key={d}
-                className={`rounded-lg px-1 py-1 text-center ${diasConClase.includes(d) ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"}`}
+                className={`rounded-lg py-1 text-center ${diasConClase.includes(d) ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"}`}
               >
                 {d}
               </div>
             ))}
             {HORAS.map((h) => (
               <div key={h} className="contents">
-                <div className="flex items-center justify-end pr-1 font-mono text-[10px] text-zinc-400">{String(h).padStart(2, "0")}:00</div>
+                <div className="flex items-center justify-end pr-0.5 font-mono text-[10px] text-muted">{String(h).padStart(2, "0")}:00</div>
                 {DIAS.slice(0, 7).map((d) => {
                   const cnt = maxOverlap(d, h);
-                  const has = occupied(d, h);
+                  const has = cnt > 0;
                   const intensidad = cnt === 0 ? 0 : cnt === 1 ? 0.55 : 1;
                   return (
                     <div
@@ -67,7 +61,7 @@ export function HeatmapView({
         </div>
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Intensidad por hora (solape exacto). Verde = ocupado. Columnas vacías → días libres reales (rango 06:00-22:00 unificado).
+        Los recuadros verdes indican las horas con clase entre las 06:00 y las 22:00.
       </p>
     </div>
   );

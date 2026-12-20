@@ -3,85 +3,118 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f7f8f7;
-  --foreground: #17201c;
-  --surface: #ffffff;
-  --muted: #66736c;
-  --line: #dfe5e1;
+  --background: #f7f8fe;
+  --foreground: #171e3b;
+  --surface: #fff;
+  --muted: #586580;
+  --line: #dfe3f0;
+  --accent: #494ae0;
+  --soft: #eeefff;
+  --field: #fbfcff;
+  --glow: #e8ebff;
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-soft: var(--soft);
+  --color-field: var(--field);
+  --font-sans: var(--font-jakarta), Arial, sans-serif;
 }
 
 .dark {
-  --background: #0d1110;
-  --foreground: #eef2ef;
-  --surface: #141917;
-  --muted: #9aa59f;
-  --line: #29312d;
+  --background: #101323;
+  --foreground: #f5f6ff;
+  --surface: #1a2035;
+  --muted: #b4bed8;
+  --line: #333d59;
+  --accent: #b1b4ff;
+  --soft: #2a3155;
+  --field: #151a2e;
+  --glow: #202548;
   color-scheme: dark;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
-  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  min-height: 100vh;
-  text-rendering: optimizeLegibility;
+  background: radial-gradient(ellipse at 50% 0%, var(--glow), transparent 66%) no-repeat, var(--background);
+  background-size: 100% 760px;
+  font-family: var(--font-jakarta), Arial, sans-serif;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button,
-[role="button"] {
+button, summary {
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
+button:disabled { cursor: default; }
 :focus-visible {
   scroll-margin: 6rem;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
+input, select { min-width: 0; }
+::selection { background: #777ffc45; }
+* { scrollbar-width: thin; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar, summary::-webkit-details-marker { display: none; }
+html:has(dialog[open]) { overflow: hidden; }
+dialog::backdrop { background: rgb(13 20 48 / 55%); }
 
-::selection {
-  background: rgb(16 185 129 / 0.25);
+@layer components {
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    box-shadow: 0 3px 6px #24286604, 0 12px 32px #24286606;
+    min-width: 0;
+  }
+  .link-action, .icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: .875rem;
+    border-radius: .6rem;
+    transition: background-color .15s;
+    min-height: 2.5rem;
+  }
+  .icon-action { width: 2.5rem; color: var(--muted); flex-shrink: 0; }
+  .link-action { padding: .45rem .7rem; }
+  .link-action:hover, .icon-action:hover { background: var(--soft); color: var(--accent); }
+  .segmented {
+    display: flex;
+    padding: 4px;
+    border-radius: .875rem;
+    background: var(--background);
+    gap: .25rem;
+  }
+  .segmented button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 38px;
+    border-radius: .65rem;
+    font-size: .8125rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .segmented button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px #2428661a;
+  }
+  .segmented button:hover { color: var(--accent); }
 }
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(113 113 122 / 0.4) transparent;
-}
-
-*::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: rgb(113 113 122 / 0.4);
-  border-radius: 9999px;
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

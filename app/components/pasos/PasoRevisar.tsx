@@ -1,85 +1,46 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import type { FilaParseada } from "@/lib/model";
+import { filaValida } from "@/lib/parser";
 import { Btn, Card, Paso } from "../ui";
 import { EditorFilas } from "../EditorFilas";
 
 export function PasoRevisar({
-  filas,
-  setFilas,
-  advertencias,
-  modo,
-  onVolver,
-  onAgregarMas,
-  onContinuar,
+  filas, setFilas, advertencias, onVolver, onAgregarMas, onContinuar,
 }: {
   filas: FilaParseada[];
   setFilas: (f: FilaParseada[]) => void;
   advertencias: string[];
-  modo: "columnas" | "regex" | "portalupao" | "bannerupao";
   onVolver: () => void;
   onAgregarMas: () => void;
   onContinuar: () => void;
 }) {
-  const validas = filas.filter((f) => !f.ignorada && f.dia && f.inicio !== null && f.fin !== null).length;
-  const conProblemas = filas.filter(
-    (f) => !f.ignorada && (!f.dia || f.inicio === null || f.fin === null)
-  ).length;
-  const ignoradas = filas.filter((f) => f.ignorada).length;
+  const validas = filas.filter((f) => !f.ignorada && filaValida(f));
+  const cursos = new Set(validas.map((f) => f.codigo || f.curso)).size;
+  const problemas = filas.filter((f) => !f.ignorada && !filaValida(f)).length;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <Paso
-        n={2}
-        titulo="Revisa los datos detectados"
-        descripcion="Comprueba las filas que necesitan atención. Puedes editar cualquier dato antes de continuar."
-      />
-
-      {advertencias.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200 text-xs font-bold text-amber-900">!</span>
-            <div className="space-y-1 text-xs">
-              <span className="font-bold">Advertencias del parseo ({modo}):</span>
-              <ul className="list-disc pl-4 space-y-0.5">
-                {advertencias.map((a, i) => (
-                  <li key={i}>{a}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </Card>
+    <div className="mx-auto max-w-[1064px] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Paso titulo="Revisa tus cursos" descripcion="Abre cada curso para corregir sus clases o descartar las que no necesitas." />
+        <Btn variant="secondary" onClick={onAgregarMas}><Plus size={17} /> Añadir cursos</Btn>
+      </div>
+      {problemas > 0 && (
+        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          <strong>{problemas === 1 ? "Una clase necesita" : problemas + " clases necesitan"} revisión.</strong> Comprueba el día y que la hora de fin sea posterior al inicio. Solo se incluirán las clases válidas.
+          {advertencias.length > 0 && <details className="mt-1"><summary>Detalles de la importación</summary>{advertencias.map((a, i) => <p key={i}>{a}</p>)}</details>}
+        </div>
       )}
-
-      <Card className="grid gap-3 p-3 sm:grid-cols-3 sm:p-4">
-        <div className="rounded-xl bg-emerald-50 px-4 py-3 dark:bg-emerald-950/30">
-          <p className="text-2xl font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">{validas}</p>
-          <p className="text-xs text-emerald-700 dark:text-emerald-400">filas listas</p>
-        </div>
-        <div className={`rounded-xl px-4 py-3 ${conProblemas ? "bg-amber-50 dark:bg-amber-950/30" : "bg-slate-50 dark:bg-zinc-800/60"}`}>
-          <p className={`text-2xl font-semibold tabular-nums ${conProblemas ? "text-amber-800 dark:text-amber-300" : "text-slate-700 dark:text-zinc-200"}`}>{conProblemas}</p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">requieren atención</p>
-        </div>
-        <div className="rounded-xl bg-slate-50 px-4 py-3 dark:bg-zinc-800/60">
-          <p className="text-2xl font-semibold tabular-nums text-slate-700 dark:text-zinc-200">{ignoradas}</p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">ignoradas</p>
-        </div>
+      <Card className="sm:p-6">
+        <EditorFilas filas={filas} onChange={setFilas} />
       </Card>
-
-      <EditorFilas filas={filas} onChange={setFilas} />
-
-      <div className="sticky bottom-3 z-20 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_12px_36px_rgb(15_23_42/0.12)] backdrop-blur sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/95">
-        <Btn variant="ghost" onClick={onVolver}>
-          <span aria-hidden="true">←</span> Volver
-        </Btn>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Btn variant="secondary" onClick={onAgregarMas}>
-            Añadir más datos
-          </Btn>
-          <Btn disabled={validas === 0} onClick={onContinuar} className="min-w-48">
-            Continuar con {validas} filas <span aria-hidden="true">→</span>
-          </Btn>
-        </div>
+      <div className="panel sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 p-3 shadow-lg sm:p-4">
+        <Btn variant="ghost" className="px-2 sm:px-4" onClick={onVolver}><ArrowLeft size={17} /> Volver</Btn>
+        <p aria-live="polite" className="text-sm font-semibold text-muted max-sm:order-first max-sm:w-full max-sm:text-center">
+          {cursos} {cursos === 1 ? "curso" : "cursos"} · {validas.length} {validas.length === 1 ? "clase válida" : "clases válidas"}
+        </p>
+        <Btn disabled={!cursos} onClick={onContinuar}>Ver horarios <ArrowRight size={18} /></Btn>
       </div>
     </div>
   );

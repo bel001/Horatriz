@@ -1,36 +1,31 @@
-import Link from "next/link";
 import Image from "next/image";
+import { Bookmark, CircleHelp } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
-import { LimpiarDatos } from "./LimpiarDatos";
 
-export function Header() {
+export function Header({ onInicio, onAyuda, onGuardados, cantidad }: {
+  onInicio: () => void;
+  onAyuda: () => void;
+  onGuardados: () => void;
+  cantidad: number;
+}) {
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-      <div className="mx-auto flex h-16 w-full max-w-[1500px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3 group">
-          <Image
-            src="/logo.png"
-            alt=""
-            width={36}
-            height={36}
-            priority
-            className="h-9 w-9 rounded-lg object-cover"
-          />
-          <span className="flex flex-col leading-tight">
-            <span className="text-base font-semibold tracking-tight text-slate-950 dark:text-zinc-50">
-              Hora<span className="text-emerald-600 dark:text-emerald-400">triz</span>
-            </span>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-              Horarios universitarios
-            </span>
-          </span>
-        </Link>
-        <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-2 text-xs text-slate-500 md:inline-flex dark:text-zinc-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            Tus datos permanecen en este dispositivo
-          </span>
-          <LimpiarDatos />
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex h-[66px] w-full max-w-[1240px] items-center justify-between px-4 sm:h-[76px] sm:px-8">
+        <button type="button" onClick={onInicio} aria-label="Horatriz, ir al inicio" className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-.055em] sm:gap-2.5 sm:text-[25px]">
+          <Image unoptimized src="/horatriz.svg" alt="" width={40} height={40} className="-mt-1 size-9 sm:size-10" />
+          Horatriz
+        </button>
+        <div className="flex items-center gap-0.5 text-sm sm:gap-3">
+          <button type="button" aria-label="Mis horarios" onClick={onGuardados} className="link-action relative text-foreground max-sm:px-2">
+            <Bookmark size={19} />
+            <span className="max-sm:hidden">Mis horarios</span>
+            {cantidad > 0 && <span className="rounded-full bg-soft px-1.5 py-0.5 text-xs text-accent max-sm:absolute max-sm:-top-1 max-sm:-right-1">{cantidad}</span>}
+          </button>
+          <button type="button" aria-label="Ayuda" onClick={onAyuda} className="link-action text-foreground max-sm:gap-1 max-sm:px-1 max-sm:text-xs">
+            <CircleHelp size={19} />
+            <span className="max-[350px]:hidden">Ayuda</span>
+          </button>
+          <span className="mx-1.5 h-6 w-px bg-line" />
           <ThemeToggle />
         </div>
       </div>

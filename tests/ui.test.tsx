@@ -109,13 +109,13 @@ describe("ResultadosView", () => {
       />
     );
 
-  it("muestra el conteo de horarios", () => {
+  it("muestra el conteo de horarios", async () => {
     renderVista();
-    expect(screen.getByText(/2 de 2 horarios/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 de 2 horarios/)).toBeInTheDocument();
   });
 
-  it("muestra las opciones generadas", () => {
+  it("muestra las opciones generadas", async () => {
     renderVista();
-    expect(screen.getAllByText(/Opción #1/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Opción #1/)).length).toBeGreaterThan(0);
   });
 });

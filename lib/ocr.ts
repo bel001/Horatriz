@@ -8,7 +8,9 @@ export function limpiarTextoOcr(texto: string): string {
       /[─│┌┐└┘├┤┬┴┼═║╔╗╚╝╠╣╦╩╬╔╦╠═▐▌▀▄█]/g,
       " "
     )
-    .replace(/\s+/g, " ")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n+ */g, "\n")
     .trim();
 }
 

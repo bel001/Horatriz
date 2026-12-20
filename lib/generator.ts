@@ -91,6 +91,30 @@ export function generarHorarios(
     .filter((c) => c.opciones.length > 0)
     .sort((a, b) => a.opciones.length - b.opciones.length);
 
+  // Las opciones válidas de cada curso no dependen de la ruta.
+  const candidatas = ordenados.map((curso) => {
+    let opcionesCurso = curso.opciones.filter((o) => !opcionConflictoInterno(o));
+    const pin = fijados?.[curso.codigo];
+    if (pin) {
+      const fijas = opcionesCurso.filter((o) => o.id === pin);
+      if (fijas.length > 0) opcionesCurso = fijas;
+    }
+
+    const porCursoDoc = prefs.docentesPorCurso ?? {};
+    if (Object.keys(porCursoDoc).length > 0) {
+      const conDocente = opcionesCurso.filter((o) =>
+        o.sesiones.every((s) => {
+          const esp = buscarDocenteEsperado(porCursoDoc, s);
+          return esp ? s.docente.toLowerCase().trim().includes(esp.toLowerCase().trim()) : true;
+        })
+      );
+      if (conDocente.length > 0) {
+        opcionesCurso = conDocente;
+      }
+    }
+    return opcionesCurso.filter((o) => !opcionViolaRestricciones(o, prefs.restricciones));
+  });
+
   const optimos: Array<{ horario: Horario[]; score: number; m: MetricasHorario }> = [];
   const ocupado: Ocupado = {};
   const ruta: Horario[] = [];
@@ -100,16 +124,22 @@ export function generarHorarios(
   let ultimoReporte = 0;
 
   const pushMejor = (): void => {
-    const cuadro = ruta.map((h) => h);
-    const { score, metricas } = puntuarHorario(cuadro, prefs);
-    optimos.push({ horario: cuadro, score, m: metricas });
-    optimos.sort(
-      (a, b) =>
-        (b.m.coincidenciasEspecificas ?? 0) - (a.m.coincidenciasEspecificas ?? 0) ||
-        b.score - a.score ||
-        a.m.minutosHuecos - b.m.minutosHuecos
-    );
-    if (optimos.length > maxResultados) optimos.length = maxResultados;
+    const { score, metricas } = puntuarHorario(ruta, prefs);
+    // Inserción estable. En los empates se conserva el orden de búsqueda.
+    let desde = 0;
+    let hasta = optimos.length;
+    while (desde < hasta) {
+      const medio = (desde + hasta) >>> 1;
+      const otro = optimos[medio];
+      const ventaja = metricas.coincidenciasEspecificas - otro.m.coincidenciasEspecificas ||
+        score - otro.score || otro.m.minutosHuecos - metricas.minutosHuecos;
+      if (ventaja > 0) hasta = medio;
+      else desde = medio + 1;
+    }
+    if (desde < maxResultados) {
+      optimos.splice(desde, 0, { horario: ruta.slice(), score, m: metricas });
+      if (optimos.length > maxResultados) optimos.pop();
+    }
     if (onProgreso) {
       const ahora = Date.now();
       if (ahora - ultimoReporte > 60) {
@@ -131,56 +161,19 @@ export function generarHorarios(
     }
 
     const curso = ordenados[idx];
-    let opcionesCurso = curso.opciones.filter((o) => !opcionConflictoInterno(o));
-    const pin = fijados?.[curso.codigo];
-    if (pin) {
-      const fijas = opcionesCurso.filter((o) => o.id === pin);
-      if (fijas.length > 0) opcionesCurso = fijas;
-    }
-
-    const porCursoDoc = prefs.docentesPorCurso ?? {};
-    if (Object.keys(porCursoDoc).length > 0) {
-      const conDocente = opcionesCurso.filter((o) =>
-        o.sesiones.every((s) => {
-          const esp = buscarDocenteEsperado(porCursoDoc, s);
-          return esp ? s.docente.toLowerCase().trim().includes(esp.toLowerCase().trim()) : true;
-        })
-      );
-      if (conDocente.length > 0) {
-        opcionesCurso = conDocente;
-      }
-    }
-    for (const opcion of opcionesCurso) {
+    for (const opcion of candidatas[idx]) {
       if (opcionConflicta(opcion, ocupado)) {
         podados++;
         continue;
       }
-      if (opcionViolaRestricciones(opcion, prefs.restricciones)) {
-        podados++;
-        continue;
-      }
-      const antes: Record<number, number> = {};
-      for (const s of opcion.sesiones) {
-        const idxDia = DIA_INDEX[s.dia];
-        antes[idxDia] = (ocupado[idxDia] ?? []).length;
-        (ocupado[idxDia] ??= []).push({ inicio: s.inicio, fin: s.fin });
-      }
+      for (const s of opcion.sesiones) filasOcupado(ocupado, s.dia).push(s);
       ruta.push({ curso, opcion });
-      if (rutaExcedeHorasDiarias(prefs.restricciones, ruta)) {
-        podados++;
-        ruta.pop();
-        for (const s of opcion.sesiones) {
-          const idxDia = DIA_INDEX[s.dia];
-          (ocupado[idxDia] ?? []).length = antes[idxDia];
-        }
-        continue;
-      }
-      const continua = paso(idx + 1);
+      const excede = rutaExcedeHorasDiarias(prefs.restricciones, ruta);
+      if (excede) podados++;
+      const continua = excede || paso(idx + 1);
       ruta.pop();
-      for (const s of opcion.sesiones) {
-        const idxDia = DIA_INDEX[s.dia];
-        (ocupado[idxDia] ?? []).length = antes[idxDia];
-      }
+      // Retirar cada sesión incluso si la opción tiene varias el mismo día.
+      for (const s of opcion.sesiones) filasOcupado(ocupado, s.dia).pop();
       if (!continua) return false;
     }
     return true;
@@ -189,7 +182,7 @@ export function generarHorarios(
   const flexibilizado = false;
   const restriccionesRelajadas: string[] = [];
 
-  paso(0);
+  if (!candidatas.some((lista) => lista.length === 0)) paso(0);
 
   const horarios = optimos.map((o) => {
     const sesiones = o.horario.flatMap((h) => h.opcion.sesiones);

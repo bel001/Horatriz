@@ -13,19 +13,21 @@ export interface Lane {
 export function TimelineView({
   lanes,
   formato12h,
+  colores,
 }: {
   lanes: Lane[];
   formato12h: boolean;
+  colores?: Record<string, string>;
 }) {
   const { min, span } = HORARIO_RANGO;
 
   if (lanes.length === 0) {
-    return <p className="py-6 text-center text-xs text-zinc-400">Sin sesiones para este horario.</p>;
+    return <p className="py-6 text-center text-xs text-muted">Sin sesiones para este horario.</p>;
   }
 
   return (
     <div className="space-y-3">
-      <div className="hidden grid-cols-[72px_1fr] gap-2 text-[10px] font-bold text-zinc-400 sm:grid" aria-hidden>
+      <div className="hidden grid-cols-[72px_1fr] gap-2 text-[10px] font-bold text-muted sm:grid" aria-hidden>
         <span />
         <div className="grid grid-cols-8">
           {[6, 8, 10, 12, 14, 16, 18, 20].map((h) => (
@@ -37,17 +39,17 @@ export function TimelineView({
       </div>
 
       {lanes.map(({ dia, sesiones: arr }) => (
-        <div key={dia} className="grid grid-cols-[56px_1fr] items-center gap-2 sm:grid-cols-[72px_1fr]">
+        <div key={dia} className="grid grid-cols-[72px_1fr] items-center gap-2 sm:grid-cols-[72px_1fr]">
           <div className="text-right">
-            <div className="text-xs font-black text-zinc-900 dark:text-zinc-100">{DIA_LABEL[dia]}</div>
+            <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">{DIA_LABEL[dia]}</div>
             <div className="text-[11px] font-medium text-zinc-500">
               {arr.length} bloque{arr.length !== 1 ? "s" : ""}
             </div>
           </div>
-          <div className="relative h-[42px] overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="relative h-[42px] overflow-hidden rounded-xl border border-line bg-zinc-50 dark:border-line dark:bg-surface">
             <div className="absolute inset-0 grid grid-cols-8 opacity-60" aria-hidden>
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="border-r border-dashed border-zinc-200 last:border-0 dark:border-zinc-800" />
+                <div key={i} className="border-r border-dashed border-line last:border-0 dark:border-line" />
               ))}
             </div>
 
@@ -80,19 +82,16 @@ export function TimelineView({
               const rawLeft = ((s.inicio - min) / span) * 100;
               const rawW = ((s.fin - s.inicio) / span) * 100;
               const left = Math.max(0, Math.min(100, rawLeft));
-              const w = Math.max(6, Math.min(100 - left, rawW));
-              const pal = paletaDeCurso(s.codigo);
+              const w = Math.max(1, Math.min(100 - left, rawW));
+              const pal = paletaDeCurso(s.codigo || s.curso, colores);
               return (
                 <div
                   key={s.id}
-                  className={`absolute top-1.5 bottom-1.5 flex items-center gap-1 rounded-lg border px-1.5 text-[11px] font-bold shadow-xs motion-safe:transition motion-safe:duration-150 hover:z-10 hover:scale-[1.01] ${pal.celda}`}
+                  className={`absolute top-1.5 bottom-1.5 flex items-center justify-center overflow-hidden rounded-md border text-[11px] font-bold shadow-xs motion-safe:transition motion-safe:duration-150 hover:z-10 hover:scale-[1.01] ${pal.celda}`}
                   style={{ left: `${left}%`, width: `${w}%` }}
                   title={`${s.curso} ${s.tipo} · ${fmtHora(s.inicio, formato12h)}–${fmtHora(s.fin, formato12h)} · ${s.aula || "Virtual"} · ${s.docente || "—"}`}
                 >
-                  <span className="truncate leading-none">{s.curso.split(" ").slice(0, 2).join(" ")}</span>
-                  <span className="hidden shrink-0 rounded bg-black/15 px-1 py-0.5 text-[9px] font-black tabular-nums text-white sm:inline">
-                    {fmtHora(s.inicio, formato12h)}
-                  </span>
+                  <span className="truncate text-[10px]">{fmtHora(s.inicio, formato12h)}</span>
                 </div>
               );
             })}

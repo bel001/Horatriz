@@ -38,8 +38,8 @@ export function ScoreRing({ score, size = 110 }: { score: number; size?: number 
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-2xl font-black tabular-nums sm:text-[28px] ${meta.colorCls}`}>{score}</span>
-        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500">score</span>
+        <span className={`text-2xl font-bold tabular-nums sm:text-[28px] ${meta.colorCls}`}>{score}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted dark:text-zinc-400">puntos</span>
       </div>
     </div>
   );

@@ -1,21 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   HorarioResult,
   ResultadoGeneracion,
 } from "@/lib/model";
-import { parseTexto, filaASesion } from "@/lib/parser";
+import { parseTexto, filaASesion, filaValida, combinarFilas } from "@/lib/parser";
+import { asignarColores } from "@/lib/colores";
 import { agruparEnCursos } from "@/lib/groups";
-import { generarHorarios } from "@/lib/generator";
-import { stepper } from "./ui";
+import dynamic from "next/dynamic";
+import { useGeneracion } from "@/lib/hooks/useGeneracion";
+import { Stepper } from "./ui";
+import { Header } from "./Header";
+import { Footer } from "./Footer";
+import { CirclePlay } from "lucide-react";
 import { useEstadoHorarios } from "@/lib/hooks/useEstadoHorarios";
 import { PasoTexto } from "./pasos/PasoTexto";
-import { PasoRevisar } from "./pasos/PasoRevisar";
-import { PasoCursosResultados } from "./pasos/PasoCursosResultados";
-import { PasoResultados } from "./pasos/PasoResultados";
 
-const PASOS = ["Texto", "Revisar", "Cursos y Horario"];
+
+const loading = () => <p role="status" className="p-10 text-center text-muted">Preparando tu horario…</p>;
+const Guia = dynamic(() => import("./Guia").then((m) => m.Guia), {
+  loading: () => <p className="fixed inset-x-0 top-0 z-40 bg-soft p-3 text-center font-semibold text-accent" role="status">Abriendo la guía…</p>,
+});
+const PasoRevisar = dynamic(() => import("./pasos/PasoRevisar").then((m) => m.PasoRevisar), { loading });
+const PasoCursosResultados = dynamic(() => import("./pasos/PasoCursosResultados").then((m) => m.PasoCursosResultados), { loading });
+const PasoResultados = dynamic(() => import("./pasos/PasoResultados").then((m) => m.PasoResultados), { loading });
+const Guardados = dynamic(() => import("./Guardados").then((m) => m.Guardados), { loading });
 
 export default function HorariosApp() {
   const {
@@ -35,13 +45,13 @@ export default function HorariosApp() {
     setSeleccionados,
     prefs,
     setPrefs,
-    modo,
     setModo,
     creditos,
     setCreditos,
     docPref,
     setDocPref,
     colores,
+    setColores,
     fijados,
     setFijados,
     agregando,
@@ -53,73 +63,49 @@ export default function HorariosApp() {
     eliminarBorrador,
   } = useEstadoHorarios();
 
-  const [resultado, setResultado] = useState<ResultadoGeneracion | null>(null);
+  const [origen, setOrigen] = useState(1);
+  const [modal, setModal] = useState<"ayuda" | "portal" | "guardados" | null>(null);
+  const generacion = useGeneracion(paso === 2, cursos, seleccionados, creditos, prefs, docPref, fijados);
+  const puedeVer = filas.some((f) => !f.ignorada && filaValida(f));
 
-  // Calcular qué pasos del stepper están deshabilitados por falta de datos
-  const disabledPasos = useMemo(() => {
-    const disabled = new Set<number>();
-    if (filas.length === 0) disabled.add(1); // No hay filas → no se puede revisar
-    if (cursos.length === 0) disabled.add(2); // No hay cursos → no se puede generar
-    return disabled;
-  }, [filas.length, cursos.length]);
-
-  // Construir selección y parámetros para generación
-  const construirGeneracion = () => {
-    const seleccion = cursos
-      .filter((c) => seleccionados.has(c.codigo))
-      .map((c) => ({
-        ...c,
-        creditos: creditos[c.codigo] ?? c.creditos,
-      }));
-    const prefsGen = {
-      ...prefs,
-      docentesPorCurso: docPref,
-    };
-    const fijadosGen: Record<string, string> = {};
-    for (const c of seleccion) {
-      const p = fijados[c.codigo];
-      if (p && c.opciones.some((o) => o.id === p)) fijadosGen[c.codigo] = p;
-    }
-    return { seleccion, prefsGen, fijadosGen };
-  };
-
-  // Cálculo en tiempo real con debounce
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      const { seleccion, prefsGen, fijadosGen } = construirGeneracion();
-      if (seleccion.length === 0) {
-        setResultado(null);
-        return;
-      }
-      const res = generarHorarios(seleccion, prefsGen, {
-        maxResultados: 60,
-        maxMs: 2000,
-        fijados: fijadosGen,
-      });
-      setResultado(res);
-    }, 250);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursos, seleccionados, prefs, creditos, docPref, fijados]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [paso]);
 
-  const claveFila = (f: (typeof filas)[number]): string =>
-    `${f.codigo}|${f.curso}|${f.nrc}|${f.dia}|${f.inicio}|${f.fin}`;
-
-  const analizar = (textoEntrada?: string) => {
-    const entr = textoEntrada ?? texto;
-    const res = parseTexto(entr);
-    setFilas((prev) => {
-      if (!agregando || prev.length === 0) return res.filas;
-      const existentes = new Set(prev.map(claveFila));
-      const nuevas = res.filas.filter((f) => !existentes.has(claveFila(f)));
-      if (nuevas.length === 0) return prev;
-      return [...prev, ...nuevas];
-    });
+  function analizar(entrada: string) {
+    if (!entrada.trim()) return "Pega tu oferta académica o usa el ejemplo para empezar.";
+    let res;
+    try {
+      res = parseTexto(entrada);
+    } catch {
+      return "No pudimos leer esta tabla. Comprueba el formato de las horas o prueba con otra página.";
+    }
+    if (!res.filas.some((f) => f.nrc || f.dia || f.inicio !== null)) {
+      return "No encontramos clases. Incluye los días y las horas o prueba con el ejemplo.";
+    }
+    const juntas = combinarFilas(agregando ? filas : [], res.filas);
+    if (agregando && juntas.length === filas.length) return "Estas clases ya están en tu lista. Pega otra página o vuelve a tus cursos.";
+    setFilas(juntas);
+    const codigos = new Set(juntas.map((f) => f.codigo || f.curso));
+    if (!agregando && !filas.some((f) => codigos.has(f.codigo || f.curso))) {
+      setCursos([]);
+      setSeleccionados(new Set());
+      setFijados({});
+      setDocPref({});
+      setCreditos({});
+    }
     setAdvertencias(res.advertencias);
     setModo(res.modo);
     setAgregando(false);
     setPaso(1);
-  };
+  }
+
+  function agregar() {
+    setOrigen(paso);
+    setTexto("");
+    setAgregando(true);
+    setPaso(0);
+  }
 
   const construirCursos = () => {
     const sesiones = filas
@@ -127,11 +113,14 @@ export default function HorariosApp() {
       .filter((s): s is NonNullable<typeof s> => s !== null);
     const { cursos: nuevos, opcionesSinLiga } = agruparEnCursos(sesiones);
     setCursos(nuevos);
-    setSeleccionados((prev) => {
-      const n = new Set(prev);
-      for (const c of nuevos) n.add(c.codigo);
-      return n;
-    });
+    setFijados((prev) => Object.fromEntries(nuevos.flatMap((c) =>
+      c.opciones.some((o) => o.id === prev[c.codigo]) ? [[c.codigo, prev[c.codigo]]] : []
+    )));
+    setColores((prev) => asignarColores(nuevos, prev));
+    const anteriores = new Set(cursos.map((c) => c.codigo));
+    setSeleccionados(new Set(nuevos
+      .filter((c) => !anteriores.has(c.codigo) || seleccionados.has(c.codigo))
+      .map((c) => c.codigo)));
     setCreditos((prev) => {
       const n = { ...prev };
       for (const c of nuevos) {
@@ -146,6 +135,7 @@ export default function HorariosApp() {
   const eliminarCurso = (codigo: string) => {
     const curso = cursos.find((c) => c.codigo === codigo);
     setCursos((prev) => prev.filter((c) => c.codigo !== codigo));
+    if (cursos.length === 1) { setPaso(0); setTexto(""); }
     setSeleccionados((prev) => {
       const n = new Set(prev);
       n.delete(codigo);
@@ -175,65 +165,83 @@ export default function HorariosApp() {
     );
   };
 
+  function navegar(destino: number) {
+    setAgregando(false);
+    if (destino === 2 && paso !== 2) construirCursos();
+    else setPaso(destino);
+  }
+
   return (
-    <main suppressHydrationWarning className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      {/* Indicador de Pasos / Stepper Interactivo */}
-      {stepper(Math.min(paso, 2), PASOS, (idx) => setPaso(idx), disabledPasos)}
+    <>
+      <Header onInicio={() => navegar(0)} onAyuda={() => setModal("ayuda")} onGuardados={() => setModal("guardados")} cantidad={borradores.length} />
+      <main className={`mx-auto w-full px-4 sm:px-6 ${paso === 0 ? "max-w-[1112px]" : "max-w-[1420px]"}`}>
+        {paso === 0 && (
+          <div className="mt-8 text-center sm:mt-12 [@media(min-width:768px)_and_(max-height:850px)]:mt-6">
+            <h1 className="text-[clamp(1.63rem,7.6vw,2.875rem)] leading-[1.2] font-extrabold tracking-[-.04em]">
+              Arma tu horario <span className="relative inline-block text-accent">ideal<svg aria-hidden="true" viewBox="0 0 108 11" fill="none" className="absolute -bottom-[.16em] -left-[3%] w-[108%]">
+                <path d="M3 8Q45-2 105 6" stroke="#ffc548" strokeWidth="5" strokeLinecap="round" />
+              </svg></span>
+            </h1>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <p className="text-sm font-medium text-muted sm:text-base">Combina tus cursos sin cruces.</p>
+              <button type="button" className="link-action min-h-9 rounded-full border border-indigo-200 bg-surface px-3 text-[13px] dark:border-line"
+                onClick={() => setModal("ayuda")}>
+                <CirclePlay size={18} /> Guía paso a paso
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="my-5 sm:my-7 [@media(min-width:768px)_and_(max-height:850px)]:my-4">
+          <Stepper paso={paso} puedeRevisar={!!filas.length} puedeVer={puedeVer} navegar={navegar} />
+        </div>
+        {paso === 0 && (
+          <PasoTexto texto={texto} setTexto={setTexto} onAnalizar={analizar} agregando={agregando}
+            onAyuda={() => setModal("portal")} onCancelar={() => navegar(origen)} />
+        )}
 
-      {/* Pantalla según Paso */}
-      {paso === 0 && (
-        <PasoTexto
-          texto={texto}
-          setTexto={setTexto}
-          onAnalizar={analizar}
-        />
-      )}
+        {paso === 1 && (
+          <PasoRevisar
+            filas={filas}
+            setFilas={setFilas}
+            advertencias={advertencias}
+            onVolver={() => setPaso(0)}
+            onAgregarMas={agregar}
+            onContinuar={construirCursos}
+          />
+        )}
 
-      {paso === 1 && (
-        <PasoRevisar
-          filas={filas}
-          setFilas={setFilas}
-          advertencias={advertencias}
-          modo={modo}
-          onVolver={() => setPaso(0)}
-          onAgregarMas={() => {
-            setAgregando(true);
-            setPaso(0);
-          }}
-          onContinuar={construirCursos}
-        />
+        {paso >= 2 && (
+          <PasoCursosResultados
+            cursos={cursos}
+            seleccionados={seleccionados}
+            setSeleccionados={setSeleccionados}
+            creditos={creditos}
+            setCreditos={setCreditos}
+            docPref={docPref}
+            setDocPref={setDocPref}
+            fijados={fijados}
+            setFijados={setFijados}
+            colores={colores}
+            prefs={prefs}
+            setPrefs={setPrefs}
+            onEliminarCurso={eliminarCurso}
+            sinLiga={sinLiga}
+            compartido={compartido}
+            onCompartir={compartir}
+            {...generacion}
+            onAbrirGuardados={() => setModal("guardados")}
+            onGuardarBorrador={guardarBorrador}
+            onVolver={() => setPaso(1)}
+            onAgregarMas={agregar}
+          />
+        )}
+      </main>
+      <Footer />
+      {(modal === "ayuda" || modal === "portal") && (
+        <Guia pasoInicial={paso} mostrarPortal={modal === "portal"} onCerrar={() => setModal(null)} />
       )}
-
-      {paso >= 2 && (
-        <PasoCursosResultados
-          cursos={cursos}
-          seleccionados={seleccionados}
-          setSeleccionados={setSeleccionados}
-          creditos={creditos}
-          setCreditos={setCreditos}
-          docPref={docPref}
-          setDocPref={setDocPref}
-          fijados={fijados}
-          setFijados={setFijados}
-          colores={colores}
-          prefs={prefs}
-          setPrefs={setPrefs}
-          onEliminarCurso={eliminarCurso}
-          sinLiga={sinLiga}
-          compartido={compartido}
-          onCompartir={compartir}
-          resultado={resultado}
-          borradores={borradores}
-          onGuardarBorrador={guardarBorrador}
-          onEliminarBorrador={eliminarBorrador}
-          onVolver={() => setPaso(1)}
-          onAgregarMas={() => {
-            setAgregando(true);
-            setPaso(0);
-          }}
-        />
-      )}
-    </main>
+      {modal === "guardados" && <Guardados borradores={borradores} colores={colores} onEliminar={eliminarBorrador} onCerrar={() => setModal(null)} />}
+    </>
   );
 }
 

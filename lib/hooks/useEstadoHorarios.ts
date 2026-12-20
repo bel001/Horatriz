@@ -10,6 +10,7 @@ import type {
 } from "@/lib/model";
 import { DEFAULT_PREFERENCIAS } from "@/lib/model";
 import { filaASesion } from "@/lib/parser";
+import { asignarColores } from "@/lib/colores";
 import { agruparEnCursos } from "@/lib/groups";
 import type { EstadoPersistido } from "@/lib/estado";
 import {
@@ -44,12 +45,17 @@ export function useEstadoHorarios() {
   const [compartido, setCompartido] = useState(false);
   const [borradores, setBorradores] = useState<BorradorGuardado[]>([]);
 
+  const [listo, setListo] = useState(false);
+
   // Cargar borradores de localStorage
   useEffect(() => {
     try {
       const raw = localStorage.getItem("horatriz-borradores") || localStorage.getItem("hupao-borradores");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration from browser storage happens after mount
-      if (raw) setBorradores(JSON.parse(raw));
+      if (raw) {
+        const lista = JSON.parse(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- recuperar los horarios del dispositivo
+        if (Array.isArray(lista)) setBorradores(lista);
+      }
     } catch {
       /* noop */
     }
@@ -62,16 +68,15 @@ export function useEstadoHorarios() {
       fecha: new Date().toLocaleDateString("es-PE", { hour: "2-digit", minute: "2-digit" }),
       horario,
     };
-    setBorradores((prev) => {
-      const actualizados = [nuevo, ...prev];
-      try {
-        localStorage.setItem("horatriz-borradores", JSON.stringify(actualizados));
-      } catch {
-        /* noop */
-      }
-      return actualizados;
-    });
-  }, [borradores.length]);
+    const actualizados = [nuevo, ...borradores];
+    try {
+      localStorage.setItem("horatriz-borradores", JSON.stringify(actualizados));
+      setBorradores(actualizados);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [borradores]);
 
   const eliminarBorrador = useCallback((id: string) => {
     setBorradores((prev) => {
@@ -89,7 +94,8 @@ export function useEstadoHorarios() {
   useEffect(() => {
     let cancelado = false;
     const aplicar = (e: EstadoPersistido) => {
-      setFilas(e.filas);
+      const restauradas = e.filas.map((f, i) => ({ ...f, id: "fila-" + (i + 1) }));
+      setFilas(restauradas);
       setModo(e.modo);
       setAdvertencias(e.advertencias ?? []);
       setPrefs({
@@ -104,7 +110,7 @@ export function useEstadoHorarios() {
         setPaso(0);
         return;
       }
-      const sesiones = e.filas
+      const sesiones = restauradas
         .map(filaASesion)
         .filter((s): s is NonNullable<typeof s> => s !== null);
       const { cursos: nuevos, opcionesSinLiga } = agruparEnCursos(sesiones);
@@ -116,21 +122,24 @@ export function useEstadoHorarios() {
       }
       setCreditos(cr);
       setDocPref(e.docPref ?? {});
-      setColores(e.colores ?? {});
+      setColores(asignarColores(nuevos, e.colores ?? {}));
       setFijados(e.fijados ?? {});
-      setSeleccionados(new Set<string>(e.seleccionados ?? nuevos.map((c: Curso) => c.codigo)));
-      setPaso(e.paso >= 2 ? 2 : 1);
+      const todos = nuevos.map((c) => c.codigo);
+      const elegidos = e.paso < 2 && !e.seleccionados?.length ? todos : e.seleccionados ?? todos;
+      setSeleccionados(new Set(elegidos.filter((codigo) => todos.includes(codigo))));
+      setPaso(e.paso >= 2 && nuevos.length ? 2 : 1);
     };
 
-    const hash = window.location.hash.replace(/^#d=/, "");
-    if (hash) {
-      deserializarEstado(hash).then((e) => {
-        if (!cancelado && e) aplicar(e);
-      });
-    } else {
-      const e = cargarEstado();
-      if (e) aplicar(e);
-    }
+    const iniciar = async () => {
+      const hash = window.location.hash;
+      const recibido = hash.startsWith("#d=") ? await deserializarEstado(hash.slice(3)) : null;
+      if (cancelado) return;
+      const estado = recibido ?? cargarEstado();
+      if (estado) aplicar(estado);
+      if (recibido) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setListo(true);
+    };
+    void iniciar();
     return () => {
       cancelado = true;
     };
@@ -138,6 +147,7 @@ export function useEstadoHorarios() {
 
   // Guardar estado con debounce
   useEffect(() => {
+    if (!listo) return;
     const t = window.setTimeout(() => {
       guardarEstado({
         v: 1,
@@ -154,7 +164,7 @@ export function useEstadoHorarios() {
       });
     }, 400);
     return () => window.clearTimeout(t);
-  }, [paso, filas, modo, advertencias, prefs, creditos, docPref, colores, fijados, seleccionados]);
+  }, [listo, paso, filas, modo, advertencias, prefs, creditos, docPref, colores, fijados, seleccionados]);
 
   // Función para compartir via URL hash
   const compartir = useCallback(async () => {
@@ -176,7 +186,7 @@ export function useEstadoHorarios() {
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      window.prompt("Copia este enlace:", url);
+      if (window.prompt("Copia este enlace", url) === null) return;
     }
     setCompartido(true);
     window.setTimeout(() => setCompartido(false), 2500);

@@ -17,6 +17,7 @@ const ALIAS_DIAS: Record<string, Dia> = {
   MARTES: "MAR",
   MIE: "MIE",
   MIEH: "MIE",
+  "MIÉ": "MIE",
   MIERCOLES: "MIE",
   "MIÉRCOLES": "MIE",
   JUE: "JUE",
@@ -51,7 +52,7 @@ export function normalizarTexto(texto: string): string {
 function diaDesdeTexto(s: string): Dia | "" {
   const m = s.match(RE_DIA);
   if (!m) return "";
-  const k = m[0].toUpperCase().replace(/^MIÉ/, "MIE").replace(/^SÁ/, "SAB");
+  const k = m[0].toUpperCase();
   return ALIAS_DIAS[k] ?? "";
 }
 
@@ -91,8 +92,8 @@ function leerHora(tokens: string[]): {
     const inline = tokens[i].match(RE_RANGO_INLINE);
     if (inline) {
       return {
-        inicio: toMinutes(inline[1]),
-        fin: toMinutes(inline[2]),
+        inicio: horaDeToken(inline[1]),
+        fin: horaDeToken(inline[2]),
         corte: i,
       };
     }
@@ -229,7 +230,7 @@ export function analizarLinea(
 function detectarEncabezado(lineas: string[]): number {
   const claves = ["NRC", "SECC", "LIGA", "DIA", "HORA", "AULA", "DOCENTE", "CURSO", "COD"];
   for (let i = 0; i < Math.min(lineas.length, 8); i++) {
-    const up = lineas[i].toUpperCase();
+    const up = arriba(lineas[i]);
     const hits = claves.filter((c) => up.includes(c)).length;
     if (hits >= 3) return i;
   }
@@ -249,7 +250,7 @@ const CAMPOS_ENCABEZADO: Array<{ clave: string; claves: string[] }> = [
 ];
 
 function arriba(texto: string): string {
-  return texto.toUpperCase();
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 }
 
 function parsearRangoCelda(celda: string): { inicio: number | null; fin: number | null } {
@@ -274,7 +275,8 @@ function parsearRangoCelda(celda: string): { inicio: number | null; fin: number 
 
 export function parsearColumnas(lineas: string[], cabeceraIdx: number, contador: { id: number }): FilaParseada[] {
   const cabecera = lineas[cabeceraIdx];
-  const cols = cabecera.split(/\s{2,}/).map((c) => c.trim());
+  const separador = cabecera.includes("\t") ? /\t/ : /\s{2,}/;
+  const cols = cabecera.split(separador).map((c) => c.trim());
   const mapeo: Record<string, { col: number }> = {};
   for (const campo of CAMPOS_ENCABEZADO) {
     const idx = cols.findIndex((c) => {
@@ -297,7 +299,7 @@ export function parsearColumnas(lineas: string[], cabeceraIdx: number, contador:
 
   const filas: FilaParseada[] = [];
   for (let i = cabeceraIdx + 1; i < lineas.length; i++) {
-    const celdas = lineas[i].split(/\s{2,}/).map((c) => c.trim());
+    const celdas = lineas[i].split(separador).map((c) => c.trim());
     const get = (clave: string): string => {
       const m = mapeo[clave];
       return m && celdas[m.col] !== undefined ? celdas[m.col] : "";
@@ -318,7 +320,7 @@ export function parsearColumnas(lineas: string[], cabeceraIdx: number, contador:
     if (!nrc && idLigaCol >= 0 && celdas[idLigaCol]) nrc = nrcO(celdas[idLigaCol]);
 
     let idLiga = "";
-    if (idLigaCol >= 0) idLiga = nrcO(celdas[idLigaCol]) || celdas[idLigaCol] || "";
+    if (idLigaCol >= 0) idLiga = nrcO(celdas[idLigaCol] ?? "") || celdas[idLigaCol] || "";
     let liga = "";
     if (ligaCol >= 0) liga = celdas[ligaCol] || "";
 
@@ -362,7 +364,7 @@ export function parseTexto(texto: string): ParseResult {
   const contador = { id: 1 };
   const advertencias: string[] = [];
 
-  if (lineas.length === 0) {
+  if (!norm.trim()) {
     return { filas: [], modo: "regex", advertencias: ["No se encontró texto."] };
   }
 
@@ -380,7 +382,9 @@ export function parseTexto(texto: string): ParseResult {
 
   const cabeceraIdx = detectarEncabezado(lineas);
   if (cabeceraIdx >= 0) {
-    const filas = parsearColumnas(lineas, cabeceraIdx, contador);
+    // No colapsar celdas vacías de Excel y CSV al normalizar espacios.
+    const originales = texto.split(/\r\n?|\n/).filter((l) => l.trim());
+    const filas = parsearColumnas(originales, cabeceraIdx, contador);
     if (filas.length > 0) {
       return { filas, modo: "columnas", advertencias };
     }
@@ -391,15 +395,33 @@ export function parseTexto(texto: string): ParseResult {
   const sinDia = filas.filter((f) => !f.dia).length;
   if (sinHora > 0) advertencias.push(`${sinHora} línea(s) sin hora detectada.`);
   if (sinDia > 0) advertencias.push(`${sinDia} línea(s) sin día detectado.`);
-  filas.forEach((f) => {
-    if (f.tipo === "P") f.tipo = "P" as Tipo;
-  });
+
 
   return { filas, modo: "regex", advertencias };
 }
 
+export function filaValida(f: FilaParseada): f is FilaParseada & { dia: Dia; inicio: number; fin: number } {
+  return !!f.dia && f.inicio !== null && f.fin !== null &&
+    f.inicio >= 0 && f.fin < 1440 && f.inicio < f.fin;
+}
+
+export function combinarFilas(previas: FilaParseada[], nuevas: FilaParseada[]): FilaParseada[] {
+  const clave = (f: FilaParseada) =>
+    [f.codigo, f.curso, f.nrc, f.dia, f.inicio, f.fin, f.tipo, f.seccion, f.idLiga, f.liga].join("|");
+  const conocidas = new Set(previas.map(clave));
+  const filas = previas.slice();
+  for (const fila of nuevas) {
+    const key = clave(fila);
+    if (conocidas.has(key)) continue;
+    conocidas.add(key);
+    filas.push(fila);
+  }
+  // Cada lectura reinicia su contador. Evitar editar dos filas a la vez.
+  return filas.map((fila, i) => ({ ...fila, id: "fila-" + (i + 1) }));
+}
+
 export function filaASesion(f: FilaParseada): Sesion | null {
-  if (f.ignorada || !f.dia || f.inicio === null || f.fin === null) return null;
+  if (f.ignorada || !filaValida(f)) return null;
   return {
     id: f.id,
     curso: f.curso || f.codigo || "Sin curso",

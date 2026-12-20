@@ -83,20 +83,7 @@ export function SuperVisualView({
   }, [prefs.docentesPorCurso]);
 
   if (!horario || !derived) {
-    return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-gradient-to-br from-zinc-50 via-white to-emerald-50/40 p-10 text-center dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-900 dark:to-emerald-950/20">
-        <div className="mx-auto max-w-xl space-y-3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-xl text-white shadow-lg">✨</div>
-          <h3 className="text-lg font-black tracking-tight text-zinc-900 dark:text-zinc-100">Vista SuperVisual</h3>
-          <p className="text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-            Selecciona al menos un curso y genera horarios para ver tu dashboard editorial: KPIs, heatmap de carga, timeline y radar de preferencias.
-          </p>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
-            Tip: pega texto con bloques <code className="rounded bg-zinc-100 px-1 py-0.5 dark:bg-zinc-800">T1 / P1 / L1</code> para agrupación perfecta.
-          </p>
-        </div>
-      </div>
-    );
+    return <p className="py-6 text-center text-sm text-muted">Elige un horario para ver tu resumen.</p>;
   }
 
   const { m, sesiones, diasConClase, huecos, lectivas, score, creditos, densidad, eficiencia, huecosBar, diasBar, creditosBar, huecosFmt } = derived;
@@ -105,37 +92,35 @@ export function SuperVisualView({
   return (
     <div className="space-y-4">
       {/* HERO */}
-      <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-gradient-to-br from-emerald-200/40 via-teal-200/30 to-sky-200/20 opacity-60 blur-3xl will-change-transform dark:from-emerald-900/20 dark:via-teal-900/20 dark:to-sky-900/20" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-gradient-to-tr from-violet-200/30 via-fuchsia-200/20 to-amber-200/20 opacity-40 blur-3xl will-change-transform dark:from-violet-900/15 dark:via-fuchsia-900/10 dark:to-amber-900/10" />
+      <div className="relative overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-sm dark:border-line dark:bg-field sm:p-6">
 
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4 sm:gap-5">
-            <ScoreRing score={score} size={110} />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col items-center gap-4 sm:flex-row sm:gap-5">
+            <ScoreRing score={score} size={94} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-black leading-tight text-zinc-900 dark:text-zinc-100 sm:text-lg">
+                <h3 className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100 sm:text-lg">
                   {diasConClase.length === 0 ? "Horario vacío" : `${diasConClase.length} días · ${fmtDuracion(lectivas)} lectivas`}
                 </h3>
-                <span className={`hidden rounded-full bg-gradient-to-r px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-sm sm:inline-flex ${meta.gradient}`}>
-                  {meta.icon} {meta.label}
+                <span className={`hidden rounded-full bg-gradient-to-r px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm sm:inline-flex ${meta.gradient}`}>
+                  {meta.label}
                 </span>
               </div>
               <p className="mt-1 max-w-[52ch] text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                {creditos} créditos · {sesiones.length} bloques · {eficiencia}% eficiencia (clase vs hueco) · {densidad}h/día promedio
+                {creditos} créditos · {sesiones.length} bloques · {eficiencia}% eficiencia (tiempo en clase) · {densidad}h/día promedio
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                  📅 {diasConClase.join(" · ") || "—"}
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:border-line dark:bg-surface dark:text-zinc-300">
+                  {diasConClase.join(" · ") || "—"}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${huecos === 0 ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"}`}
                 >
-                  {huecos === 0 ? "✨ Sin huecos" : `⏳ Huecos ${fmtDuracion(huecos)}`}
+                  {huecos === 0 ? "Sin huecos" : `Huecos ${fmtDuracion(huecos)}`}
                 </span>
                 {m.docentesRepetidos.length > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-300">
-                    👥 {m.docentesRepetidos.length} docente{m.docentesRepetidos.length > 1 ? "s" : ""} repetido
+                    {m.docentesRepetidos.length} docente{m.docentesRepetidos.length > 1 ? "s" : ""} repetido
                   </span>
                 )}
               </div>
@@ -148,12 +133,12 @@ export function SuperVisualView({
               onClick={() => setFormato12h((v) => !v)}
               aria-pressed={formato12h}
               aria-label={formato12h ? "Cambiar a formato 24 horas" : "Cambiar a formato 12 horas AM/PM"}
-              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-line dark:bg-surface dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              {formato12h ? "🕐 12h" : "🕒 24h"}
+              {formato12h ? "12h" : "24h"}
             </button>
             <div className="hidden h-6 w-px bg-zinc-200 dark:bg-zinc-800 sm:block" aria-hidden />
-            <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
+            <span className="text-[11px] font-semibold text-muted dark:text-zinc-400">
               {cursos.length} cursos · {sesiones.length} sesiones
             </span>
           </div>
@@ -177,38 +162,38 @@ export function SuperVisualView({
 
       {/* Middle */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-4">
+        <div className="space-y-4 min-w-0 lg:col-span-7">
+          <div className="rounded-2xl border border-line bg-white p-3 shadow-sm dark:border-line dark:bg-field sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex rounded-full bg-zinc-100 p-1 dark:bg-zinc-900" role="tablist" aria-label="Vista de ocupación">
+              <div className="flex rounded-full bg-zinc-100 p-1 dark:bg-surface" role="tablist" aria-label="Vista de ocupación">
                 {(["timeline", "heatmap"] as Tab[]).map((t) => (
                   <button
                     key={t}
                     type="button"
                     role="tab"
                     aria-selected={tab === t}
-                    aria-label={t === "timeline" ? "Ver timeline por día" : "Ver mapa de calor semanal"}
+                    aria-label={t === "timeline" ? "Ver clases por día" : "Ver mapa de calor semanal"}
                     onClick={() => setTab(t)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 motion-safe:duration-150 ${tab === t ? "bg-zinc-900 text-white shadow dark:bg-white dark:text-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 motion-safe:duration-150 ${tab === t ? "bg-zinc-900 text-white shadow dark:bg-white dark:text-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
                   >
-                    {t === "timeline" ? "⏱ Timeline" : "🔥 Heatmap"}
+                    {t === "timeline" ? "Por día" : "Por hora"}
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
+              <span className="text-[11px] font-semibold text-muted dark:text-zinc-400">
                 {HORARIO_RANGO.min / 60}:00 — {HORARIO_RANGO.max / 60}:00 · {diasConClase.length} días activos
               </span>
             </div>
 
             <div className="mt-4">
-              {tab === "timeline" ? <TimelineView lanes={lanes} formato12h={formato12h} /> : <HeatmapView sesiones={sesiones} diasConClase={diasConClase} />}
+              {tab === "timeline" ? <TimelineView lanes={lanes} formato12h={formato12h} colores={colores} /> : <HeatmapView sesiones={sesiones} diasConClase={diasConClase} />}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-zinc-200 bg-gradient-to-br from-zinc-50 to-white p-4 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
+          <div className="rounded-2xl border border-line bg-gradient-to-br from-zinc-50 to-white p-4 dark:border-line dark:from-zinc-900 dark:to-zinc-950">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">🧬 ADN del horario</h4>
-              <span className="text-[11px] font-mono text-zinc-400">{sesiones.length} bloques</span>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">Orden de las clases</h4>
+              <span className="text-[11px] font-mono text-muted">{sesiones.length} bloques</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {sesiones
@@ -217,10 +202,10 @@ export function SuperVisualView({
                 .map((s) => (
                   <span
                     key={s.id}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:border-line dark:bg-surface dark:text-zinc-300"
                     title={`${s.curso} · ${DIA_LABEL[s.dia]} ${fmtHora(s.inicio, formato12h)}-${fmtHora(s.fin, formato12h)}`}
                   >
-                    <span className={`h-2 w-2 rounded-full ${dotDeCurso(s.codigo, colores)}`} />
+                    <span className={`h-2 w-2 rounded-full ${dotDeCurso(s.codigo || s.curso, colores)}`} />
                     {s.tipo}·{s.dia} {fmtHora(s.inicio, formato12h)}
                   </span>
                 ))}
@@ -228,11 +213,11 @@ export function SuperVisualView({
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-4">
+        <div className="space-y-4 min-w-0 lg:col-span-5">
           <RadarView metricas={m} prefs={prefs} totalEsperadosDoc={totalEsperadosDoc} />
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-            <h4 className="text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">📚 Reparto por curso</h4>
+          <div className="rounded-2xl border border-line bg-white p-4 dark:border-line dark:bg-field">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">Reparto por curso</h4>
             <div className="mt-3 space-y-2.5">
               {horario.cuadro
                 .slice()
@@ -272,7 +257,7 @@ export function SuperVisualView({
             if (lista.length === 0) return null;
             return (
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
-                <h4 className="text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">⚠️ Observaciones</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">Observaciones</h4>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs font-medium leading-relaxed text-amber-900 dark:text-amber-200">
                   {lista.map((a, i) => (
                     <li key={i}>{a}</li>
@@ -284,28 +269,28 @@ export function SuperVisualView({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-        <h4 className="text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">🗂 Sesiones por día</h4>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="rounded-2xl border border-line bg-white p-4 dark:border-line dark:bg-field">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">Sesiones por día</h4>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {DIAS.filter((d) => sesiones.some((s) => s.dia === d)).map((d) => {
             const arr = sesiones.filter((s) => s.dia === d).sort((a, b) => a.inicio - b.inicio);
             return (
-              <div key={d} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+              <div key={d} className="min-w-0 rounded-2xl border border-line bg-zinc-50 p-3 dark:border-line dark:bg-surface/60">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-black text-zinc-900 dark:text-zinc-100">{DIA_LABEL[d]}</span>
-                  <span className="text-[11px] font-mono text-zinc-500">{arr.length} bloques</span>
+                  <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">{DIA_LABEL[d]}</span>
+                  <span className="text-[11px] font-mono text-zinc-500">{arr.length} {arr.length === 1 ? "bloque" : "bloques"}</span>
                 </div>
                 <div className="space-y-1.5">
                   {arr.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-2 shadow-xs dark:bg-zinc-950">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotDeCurso(s.codigo, colores)}`} />
+                    <div key={s.id} className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-2 shadow-xs dark:bg-field">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotDeCurso(s.codigo || s.curso, colores)}`} />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold leading-none text-zinc-900 dark:text-zinc-100">{s.curso}</div>
-                        <div className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                        <div className="mt-1 text-[11px] font-medium wrap-anywhere text-muted">
                           {fmtHora(s.inicio, formato12h)}–{fmtHora(s.fin, formato12h)} · {s.aula || "Virtual"} {s.docente ? `· ${s.docente.split(" ").slice(0, 2).join(" ")}` : ""}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-black text-white dark:bg-white dark:text-zinc-900">{s.tipo}</span>
+                      <span className="shrink-0 rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-white dark:text-zinc-900">{s.tipo}</span>
                     </div>
                   ))}
                 </div>

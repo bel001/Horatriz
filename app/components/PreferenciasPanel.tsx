@@ -49,7 +49,7 @@ export function PreferenciasPanel({
   };
 
   const agregarBloquePersonal = () => {
-    if (!nuevoTitulo.trim()) return;
+    if (!nuevoTitulo.trim() || !nuevoInicio || !nuevoFin) return;
     const iniMin = toMinutes(nuevoInicio);
     const finMin = toMinutes(nuevoFin);
     if (iniMin >= finMin) return;
@@ -74,9 +74,6 @@ export function PreferenciasPanel({
 
   const bloquesActuales = prefs.restricciones.bloquesPersonales ?? [];
 
-  const esManana = prefs.horaMinimaClase === 360 && prefs.restricciones.horaMax === 840;
-  const esTarde = prefs.horaMinimaClase >= 780 && prefs.restricciones.horaMax === 1080;
-  const esNoche = prefs.horaMinimaClase >= 1080 && prefs.restricciones.horaMax === 1350;
   const aplicarPerfil = (perfil: "compacto" | "equilibrado" | "finde") => {
     const esActivoMismo = prefs.perfilAcademico === perfil;
     const nuevoPerfil = esActivoMismo ? null : perfil;
@@ -123,47 +120,19 @@ export function PreferenciasPanel({
         perfilAcademico: null,
       });
     }
-    if (onAplicarPerfil) {
-      setTimeout(() => onAplicarPerfil(), 100);
-    }
+    onAplicarPerfil?.();
   };
 
   return (
-    <div className="grid gap-4">
-      {/* Indicador del Turno Activo (se configura desde la barra lateral de cursos) */}
-      <Card className="border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-          Turno seleccionado
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-            esManana
-              ? "bg-amber-500 text-white"
-              : esTarde
-                ? "bg-sky-500 text-white"
-                : esNoche
-                  ? "bg-indigo-600 text-white"
-                  : "bg-emerald-600 text-white"
-          }`}>
-            {esManana ? "Mañana · 06:00–14:00"
-              : esTarde ? "Tarde · 13:00–18:00"
-              : esNoche ? "Noche · 18:00–22:30"
-              : "Cualquier turno"}
-          </span>
-        </div>
-        <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-          Puedes cambiarlo desde los accesos rápidos de la pestaña Cursos.
-        </p>
-      </Card>
-
-      {/* Perfiles de Conveniencia Académica */}
+    <div className="grid gap-3">
+      <p className="text-xs leading-5 text-muted">Las preferencias ordenan tus opciones. En Reglas y tiempo personal puedes descartar horarios.</p>
       <Card className="space-y-2.5">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
             Perfiles rápidos
           </p>
           {prefs.perfilAcademico && (
-            <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
+            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-300 dark:border-indigo-800">
               Activo
             </span>
           )}
@@ -172,83 +141,83 @@ export function PreferenciasPanel({
           <button
             type="button"
             onClick={() => aplicarPerfil("compacto")}
-            className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition-all ${
+            className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-all ${
               prefs.perfilAcademico === "compacto"
-                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 ring-2 ring-emerald-500/30"
-                : "border-zinc-200 bg-zinc-50 hover:bg-emerald-50 hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-emerald-950/40"
+                ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 ring-2 ring-indigo-500/30"
+                : "border-zinc-200 bg-zinc-50 hover:bg-indigo-50 hover:border-indigo-300 dark:border-line dark:bg-surface dark:hover:bg-indigo-950/40"
             }`}
           >
             <div>
               <span className="font-semibold text-zinc-900 dark:text-zinc-100">Compacto</span>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Concentra clases y reduce huecos.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Concentra clases y reduce huecos.</p>
             </div>
-            <span className={`text-xs font-black shrink-0 ${
+            <span className={`text-xs font-semibold shrink-0 ${
               prefs.perfilAcademico === "compacto"
-                ? "text-emerald-700 dark:text-emerald-300 bg-emerald-200 dark:bg-emerald-900 px-2 py-0.5 rounded-md"
-                : "text-emerald-600 dark:text-emerald-400"
+                ? "text-indigo-700 dark:text-indigo-300 bg-indigo-200 dark:bg-indigo-900 px-2 py-0.5 rounded-md"
+                : "text-indigo-600 dark:text-indigo-400"
             }`}>
-              {prefs.perfilAcademico === "compacto" ? "✓ Activo" : "Aplicar ➔"}
+              {prefs.perfilAcademico === "compacto" ? "✓ Activo" : "Aplicar"}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => aplicarPerfil("equilibrado")}
-            className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition-all ${
+            className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-all ${
               prefs.perfilAcademico === "equilibrado"
-                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 ring-2 ring-emerald-500/30"
-                : "border-zinc-200 bg-zinc-50 hover:bg-emerald-50 hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-emerald-950/40"
+                ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 ring-2 ring-indigo-500/30"
+                : "border-zinc-200 bg-zinc-50 hover:bg-indigo-50 hover:border-indigo-300 dark:border-line dark:bg-surface dark:hover:bg-indigo-950/40"
             }`}
           >
             <div>
               <span className="font-semibold text-zinc-900 dark:text-zinc-100">Equilibrado</span>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Reparte la carga en jornadas de hasta 6 horas.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Reparte la carga en jornadas de hasta 6 horas.</p>
             </div>
-            <span className={`text-xs font-black shrink-0 ${
+            <span className={`text-xs font-semibold shrink-0 ${
               prefs.perfilAcademico === "equilibrado"
-                ? "text-emerald-700 dark:text-emerald-300 bg-emerald-200 dark:bg-emerald-900 px-2 py-0.5 rounded-md"
-                : "text-emerald-600 dark:text-emerald-400"
+                ? "text-indigo-700 dark:text-indigo-300 bg-indigo-200 dark:bg-indigo-900 px-2 py-0.5 rounded-md"
+                : "text-indigo-600 dark:text-indigo-400"
             }`}>
-              {prefs.perfilAcademico === "equilibrado" ? "✓ Activo" : "Aplicar ➔"}
+              {prefs.perfilAcademico === "equilibrado" ? "✓ Activo" : "Aplicar"}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => aplicarPerfil("finde")}
-            className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition-all ${
+            className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-all ${
               prefs.perfilAcademico === "finde"
-                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 ring-2 ring-emerald-500/30"
-                : "border-zinc-200 bg-zinc-50 hover:bg-emerald-50 hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-emerald-950/40"
+                ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 ring-2 ring-indigo-500/30"
+                : "border-zinc-200 bg-zinc-50 hover:bg-indigo-50 hover:border-indigo-300 dark:border-line dark:bg-surface dark:hover:bg-indigo-950/40"
             }`}
           >
             <div>
               <span className="font-semibold text-zinc-900 dark:text-zinc-100">Fin de semana</span>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Considera el sábado para liberar días laborables.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Considera el sábado para liberar días laborables.</p>
             </div>
-            <span className={`text-xs font-black shrink-0 ${
+            <span className={`text-xs font-semibold shrink-0 ${
               prefs.perfilAcademico === "finde"
-                ? "text-emerald-700 dark:text-emerald-300 bg-emerald-200 dark:bg-emerald-900 px-2 py-0.5 rounded-md"
-                : "text-emerald-600 dark:text-emerald-400"
+                ? "text-indigo-700 dark:text-indigo-300 bg-indigo-200 dark:bg-indigo-900 px-2 py-0.5 rounded-md"
+                : "text-indigo-600 dark:text-indigo-400"
             }`}>
-              {prefs.perfilAcademico === "finde" ? "✓ Activo" : "Aplicar ➔"}
+              {prefs.perfilAcademico === "finde" ? "✓ Activo" : "Aplicar"}
             </span>
           </button>
         </div>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <Checkbox
           checked={activo(prefs, "pesoHuecos")}
           onChange={(v) => setPeso("pesoHuecos", v)}
           label="Evitar horas muertas (huecos)"
         />
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-muted">
           Prioriza horarios con el menor tiempo muerto entre clases.
         </p>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <Checkbox
           checked={activo(prefs, "pesoMadrugada")}
           onChange={(v) => setPeso("pesoMadrugada", v)}
@@ -258,18 +227,18 @@ export function PreferenciasPanel({
           <input
             type="time"
             className={`${inputCls()} w-28 text-xs`}
-            value={fmtHora(prefs.horaMinimaClase)}
+            aria-label="Hora de inicio preferida" value={fmtHora(prefs.horaMinimaClase)}
             onChange={(e) =>
               onChange({ ...prefs, horaMinimaClase: toMinutes(e.target.value || "08:00") })
             }
           />
-          <span className="text-xs text-zinc-400">
-            sin clases antes de {fmtHora(prefs.horaMinimaClase)}
+          <span className="text-xs text-muted">
+            preferir clases desde las {fmtHora(prefs.horaMinimaClase)}
           </span>
         </div>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <Checkbox
           checked={activo(prefs, "pesoDiasLibres")}
           onChange={(v) => setPeso("pesoDiasLibres", v)}
@@ -287,7 +256,7 @@ export function PreferenciasPanel({
         </div>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <Checkbox
           checked={activo(prefs, "pesoDocentes")}
           onChange={(v) => setPeso("pesoDocentes", v)}
@@ -296,7 +265,7 @@ export function PreferenciasPanel({
         <input
           className={`${inputCls()} mt-2 text-xs`}
           placeholder="Docentes, ej. Pérez, Rojas"
-          value={prefs.docentesPreferidos.join(", ")}
+          aria-label="Docentes preferidos" defaultValue={prefs.docentesPreferidos.join(", ")}
           onChange={(e) =>
             onChange({
               ...prefs,
@@ -305,18 +274,18 @@ export function PreferenciasPanel({
           }
         />
       </Card>
-      <details className="group rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <details className="group rounded-xl border border-zinc-200 bg-white dark:border-line dark:bg-surface">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-          Configuración avanzada
-          <span className="text-zinc-400 transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
+          Reglas y tiempo personal
+          <span className="text-muted transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
         </summary>
-        <div className="grid gap-3 border-t border-zinc-100 p-3 dark:border-zinc-800">
-      <Card>
+        <div className="grid gap-3 border-t border-zinc-100 p-3 dark:border-line">
+      <Card className="rounded-xl p-3 shadow-none">
         <p className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
           Reglas estrictas (descartan horarios)
         </p>
         <div className="mt-3 space-y-3">
-          <div className="pb-1 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="pb-1 border-b border-zinc-100 dark:border-line">
             <Checkbox
               checked={Boolean(prefs.restricciones.sinTurnosLlenos)}
               onChange={(v) => setRest({ sinTurnosLlenos: v })}
@@ -353,6 +322,7 @@ export function PreferenciasPanel({
               <input
                 type="time"
                 className={`${inputCls()} text-xs py-1.5`}
+                aria-label="Hora de salida máxima"
                 value={
                   prefs.restricciones.horaMax
                     ? fmtHora(prefs.restricciones.horaMax)
@@ -373,7 +343,7 @@ export function PreferenciasPanel({
                 max={24}
                 className={`${inputCls()} text-xs py-1.5`}
                 placeholder="0 = sin límite"
-                value={prefs.restricciones.maxHorasDia || ""}
+                aria-label="Máximo de horas por día" value={prefs.restricciones.maxHorasDia || ""}
                 onChange={(e) =>
                   setRest({ maxHorasDia: parseInt(e.target.value || "0", 10) })
                 }
@@ -384,11 +354,11 @@ export function PreferenciasPanel({
       </Card>
 
       {/* Gestor de Bloques Personales */}
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <p className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
           Bloques personales
         </p>
-        <p className="mt-1 text-xs text-zinc-400 leading-normal">
+        <p className="mt-1 text-xs text-muted leading-normal">
           Define horas donde no puedes asistir a clases. El algoritmo descartará cualquier cruce.
         </p>
 
@@ -408,7 +378,7 @@ export function PreferenciasPanel({
                 </div>
                 <button
                   type="button"
-                  onClick={() => eliminarBloquePersonal(b.id)}
+                  aria-label={"Eliminar " + b.titulo} onClick={() => eliminarBloquePersonal(b.id)}
                   className="rounded p-1 font-bold text-amber-700 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900"
                 >
                   ✕
@@ -419,22 +389,22 @@ export function PreferenciasPanel({
         )}
 
         {/* Formulario para agregar nuevo bloque */}
-        <div className="mt-3 space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+        <div className="mt-3 space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-line dark:bg-zinc-800/50">
           <div>
-            <span className="mb-1 block text-[11px] font-semibold text-zinc-500">Actividad</span>
+            <span className="mb-1 block text-xs font-semibold text-zinc-500">Actividad</span>
             <input
               className={`${inputCls()} text-xs`}
               placeholder="Ej. Trabajo, Gym"
-              value={nuevoTitulo}
+              aria-label="Actividad" value={nuevoTitulo}
               onChange={(e) => setNuevoTitulo(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 [&>div:first-child]:col-span-2">
             <div>
-              <span className="mb-1 block text-[11px] font-semibold text-zinc-500">Día</span>
+              <span className="mb-1 block text-xs font-semibold text-zinc-500">Día</span>
               <select
                 className={`${inputCls()} text-xs py-1 px-1`}
-                value={nuevoDia}
+                aria-label="Día del bloque" value={nuevoDia}
                 onChange={(e) => setNuevoDia(e.target.value as Dia)}
               >
                 {DIAS.map((d) => (
@@ -445,33 +415,33 @@ export function PreferenciasPanel({
               </select>
             </div>
             <div>
-              <span className="mb-1 block text-[11px] font-semibold text-zinc-500">Inicio</span>
+              <span className="mb-1 block text-xs font-semibold text-zinc-500">Inicio</span>
               <input
                 type="time"
                 className={`${inputCls()} text-xs py-1 px-1`}
-                value={nuevoInicio}
+                aria-label="Inicio del bloque" value={nuevoInicio}
                 onChange={(e) => setNuevoInicio(e.target.value)}
               />
             </div>
             <div>
-              <span className="mb-1 block text-[11px] font-semibold text-zinc-500">Fin</span>
+              <span className="mb-1 block text-xs font-semibold text-zinc-500">Fin</span>
               <input
                 type="time"
                 className={`${inputCls()} text-xs py-1 px-1`}
-                value={nuevoFin}
+                aria-label="Fin del bloque" value={nuevoFin}
                 onChange={(e) => setNuevoFin(e.target.value)}
               />
             </div>
           </div>
           <div className="pt-1 flex justify-end">
-            <Btn variant="secondary" onClick={agregarBloquePersonal} className="w-full text-xs py-1.5">
+            <Btn variant="secondary" disabled={!nuevoTitulo.trim() || !nuevoInicio || !nuevoFin || nuevoInicio >= nuevoFin} onClick={agregarBloquePersonal} className="w-full text-xs py-1.5">
               + Agregar Bloque
             </Btn>
           </div>
         </div>
       </Card>
 
-      <Card>
+      <Card className="rounded-xl p-3 shadow-none">
         <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
           Créditos objetivo (opcional)
         </p>
@@ -484,7 +454,7 @@ export function PreferenciasPanel({
               max={40}
               className={`${inputCls()} text-xs`}
               placeholder="0 = sin mínimo"
-              value={prefs.creditosMin}
+              aria-label="Créditos mínimos" value={prefs.creditosMin}
               onChange={(e) =>
                 onChange({ ...prefs, creditosMin: parseInt(e.target.value || "0", 10) })
               }
@@ -498,14 +468,14 @@ export function PreferenciasPanel({
               max={60}
               className={`${inputCls()} text-xs`}
               placeholder="0 = sin máximo"
-              value={prefs.creditosMax}
+              aria-label="Créditos máximos" value={prefs.creditosMax}
               onChange={(e) =>
                 onChange({ ...prefs, creditosMax: parseInt(e.target.value || "0", 10) })
               }
             />
           </div>
         </div>
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-muted">
           Si defines el rango, los horarios fuera de él quedan con menor puntaje.
         </p>
       </Card>

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Btn({
@@ -16,14 +17,11 @@ export function Btn({
   title?: string;
 }) {
   const base =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[0.7rem] px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 dark:focus-visible:ring-offset-zinc-950";
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
   const variantes = {
-    primary:
-      "bg-emerald-700 text-white shadow-xs hover:bg-emerald-800 active:bg-emerald-900 dark:bg-emerald-600 dark:hover:bg-emerald-500",
-    secondary:
-      "border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white",
-    ghost:
-      "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white",
+    primary: "bg-[#5052e8] text-white shadow-[0_3px_8px_#4549d924] hover:bg-[#3c3fcc] active:bg-[#3033be]",
+    secondary: "border border-line bg-surface hover:bg-soft hover:text-accent",
+    ghost: "text-muted hover:bg-soft hover:text-accent",
   };
   return (
     <button
@@ -48,7 +46,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.03)] dark:border-zinc-800/90 dark:bg-zinc-900 ${className}`}
+      className={`panel p-4 ${className}`}
     >
       {children}
     </div>
@@ -107,7 +105,7 @@ export function Slider({
       step={1}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full accent-emerald-600"
+      className="w-full accent-indigo-600"
     />
   );
 }
@@ -128,7 +126,7 @@ export function Checkbox({
         checked={Boolean(checked)}
         onChange={(e) => onChange(e.target.checked)}
         suppressHydrationWarning
-        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-emerald-600 focus:ring-emerald-500 dark:border-zinc-700"
+        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600 focus:ring-emerald-500 dark:border-zinc-700"
       />
       <span>{label}</span>
     </label>
@@ -136,91 +134,40 @@ export function Checkbox({
 }
 
 export function inputCls(): string {
-  return "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:ring-emerald-900/40";
+  return "w-full min-h-10 rounded-lg border border-line bg-field px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/20";
 }
 
-export function Paso({
-  titulo,
-  descripcion,
-  n,
-}: {
-  titulo: string;
-  descripcion: string;
-  n: number;
-}) {
+export function Paso({ titulo, descripcion }: { titulo: string; descripcion: string; n?: number }) {
   return (
-    <div className="mb-7 flex items-start gap-3.5">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-700 bg-emerald-700 text-xs font-bold text-white dark:border-emerald-500 dark:bg-emerald-600">
-        {n}
-      </div>
-      <div>
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-2xl dark:text-zinc-50">
-          {titulo}
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600 dark:text-zinc-400">{descripcion}</p>
-      </div>
+    <div>
+      <h1 className="text-[1.7rem] font-extrabold tracking-[-.04em] sm:text-3xl">{titulo}</h1>
+      <p className="mt-1.5 text-sm leading-6 text-muted">{descripcion}</p>
     </div>
   );
 }
 
-export function stepper(
-  actual: number,
-  pasos: string[],
-  onSelectPaso?: (index: number) => void,
-  disabledPasos?: Set<number>
-) {
+export function Stepper({ paso, puedeRevisar, puedeVer, navegar }: {
+  paso: number;
+  puedeRevisar: boolean;
+  puedeVer: boolean;
+  navegar: (paso: number) => void;
+}) {
   return (
-    <nav aria-label="Navegación de pasos">
-      <ol className="mb-8 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
-        {pasos.map((p, i) => {
-          const hecho = i < actual;
-          const activo = i === actual;
-          const esClickeable = Boolean(onSelectPaso) && !disabledPasos?.has(i);
-
-          return (
-            <li key={p} className="min-w-0">
-              <button
-                type="button"
-                disabled={!esClickeable}
-                onClick={() => onSelectPaso?.(i)}
-                className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:justify-start sm:px-3 ${
-                  esClickeable ? "cursor-pointer" : ""
-                } ${
-                  disabledPasos?.has(i)
-                    ? "cursor-not-allowed text-zinc-400 opacity-60 dark:text-zinc-600"
-                    : hecho
-                      ? "text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
-                      : activo
-                        ? "bg-emerald-700 text-white dark:bg-emerald-600"
-                        : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                }`}
-                title={disabledPasos?.has(i) ? `Completa los pasos anteriores primero` : `Ir a la vista: ${p}`}
-              >
-                <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${
-                    disabledPasos?.has(i)
-                      ? "bg-zinc-200 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600"
-                      : hecho
-                        ? "bg-emerald-600 text-white"
-                        : activo
-                          ? "bg-white/25 text-white"
-                          : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
-                  }`}
-                >
-                  {hecho ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  ) : (
-                    i + 1
-                  )}
-                </span>
-                <span className="truncate">{p}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <nav aria-label="Progreso del horario" className="mx-auto flex max-w-[550px] items-center justify-center">
+      {["Importar", "Revisar", "Horarios"].map((nombre, i) => (
+        <div key={nombre} className={i === 0 ? "contents" : "flex flex-1 items-center"}>
+          {i > 0 && <span className={`mx-1 h-px flex-1 sm:mx-5 ${paso >= i ? "bg-accent" : "bg-[#c9d0e5] dark:bg-line"}`} />}
+          <button type="button" onClick={() => navegar(i)}
+            disabled={(i === 1 && !puedeRevisar) || (i === 2 && !puedeVer)}
+            aria-current={paso === i ? "step" : undefined}
+            className={`flex min-h-10 items-center gap-1.5 rounded-lg text-xs font-bold enabled:hover:text-accent min-[370px]:text-[13px] sm:gap-2.5 sm:text-sm ${i <= paso ? "text-accent" : "text-muted"}`}>
+            <span className={`grid size-6 place-items-center rounded-full text-xs font-bold sm:size-7 sm:text-sm ${i <= paso ? "bg-[#5052e8] text-white" : "border border-[#cbd2e5] bg-surface dark:border-line"} ${i === paso ? "ring-4 ring-indigo-500/10" : ""}`}>
+              {i < paso ? <Check size={15} strokeWidth={3} /> : i + 1}
+            </span>
+            {nombre}
+          </button>
+        </div>
+      ))}
     </nav>
   );
 }

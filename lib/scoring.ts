@@ -59,7 +59,6 @@ export function metricasHorario(cuadro: Horario[], prefs: Preferencias): Metrica
     arr.push(s);
     porDia.set(s.dia, arr);
   }
-  for (const arr of porDia.values()) arr.sort((a, b) => a.inicio - b.inicio);
 
   let minutosClase = 0;
   let minutosHuecos = 0;
@@ -83,7 +82,7 @@ export function metricasHorario(cuadro: Horario[], prefs: Preferencias): Metrica
       }
     }
   }
-  diasConClase.sort((a, b) => DIA_INDEX[a] - DIA_INDEX[b]);
+
 
   let diasLibresLogrados = 0;
   if (prefs.diasLibresPreferidos.length > 0) {
@@ -93,12 +92,13 @@ export function metricasHorario(cuadro: Horario[], prefs: Preferencias): Metrica
 
   const preferidosDoc = prefs.docentesPreferidos.map((d) => d.toLowerCase().trim());
   const porCurso = prefs.docentesPorCurso ?? {};
+  const hayPorCurso = Object.keys(porCurso).length > 0;
   let coincidenciasDocente = 0;
   let coincidenciasEspecificas = 0;
   for (const s of sesiones) {
     const docNorm = s.docente.toLowerCase().trim();
     if (preferidosDoc.some((p) => p && docNorm.includes(p))) coincidenciasDocente++;
-    const esperado = buscarDocenteEsperado(porCurso, s);
+    const esperado = hayPorCurso ? buscarDocenteEsperado(porCurso, s) : undefined;
     if (esperado && docNorm.includes(esperado.toLowerCase().trim())) {
       coincidenciasDocente++;
       coincidenciasEspecificas++;
@@ -178,8 +178,8 @@ export function puntuarHorario(cuadro: Horario[], prefs: Preferencias): { score:
     score = 100 * (1 - h);
   }
 
-  const sesiones = cuadro.flatMap((h) => h.opcion.sesiones);
   const porCursoDoc = prefs.docentesPorCurso ?? {};
+  const sesiones = Object.keys(porCursoDoc).length ? cuadro.flatMap((h) => h.opcion.sesiones) : [];
   let totalEsperadosDoc = 0;
   let coincidenciasEspecificas = 0;
   for (const [cod, mapaT] of Object.entries(porCursoDoc)) {

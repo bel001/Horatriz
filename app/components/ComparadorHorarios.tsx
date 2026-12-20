@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { HorarioResult } from "@/lib/model";
 import { fmtDuracion } from "@/lib/time";
-import { Badge, Btn, Card } from "./ui";
+import { Modal } from "./Modal";
+import { Badge, Card } from "./ui";
 import { GridSemana } from "./GridSemana";
 
 export function ComparadorHorarios({
@@ -38,27 +39,12 @@ export function ComparadorHorarios({
     .filter((e) => e.item !== undefined);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
-          <div>
-            <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-              🔀 Comparador Lado a Lado
-            </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Selecciona hasta 3 opciones de horario para evaluar sus diferencias.
-            </p>
-          </div>
-          <Btn variant="secondary" onClick={onCerrar}>
-            Cerrar ✕
-          </Btn>
-        </div>
-
+    <Modal titulo="Comparar horarios" ancho="max-w-[1460px]" onCerrar={onCerrar}>
+        <p className="mb-3 text-sm text-muted">Elige hasta tres opciones para comparar tus días de clase y horas libres.</p>
         {/* Bar de Selección */}
         <div className="flex items-center gap-2 overflow-x-auto border-b border-zinc-200 bg-zinc-50 px-6 py-3 dark:border-zinc-800 dark:bg-zinc-950">
           <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-            Comparando ({seleccionados.length}/3):
+            {seleccionados.length}/3
           </span>
           {horarios.map((h, idx) => {
             const activo = seleccionados.includes(idx);
@@ -66,10 +52,10 @@ export function ComparadorHorarios({
               <button
                 key={idx}
                 type="button"
-                onClick={() => toggleSeleccion(idx)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                aria-pressed={activo} onClick={() => toggleSeleccion(idx)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                   activo
-                    ? "bg-emerald-600 text-white shadow-sm"
+                    ? "bg-indigo-600 text-white shadow-sm"
                     : "bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700"
                 }`}
               >
@@ -83,7 +69,7 @@ export function ComparadorHorarios({
         </div>
 
         {/* Grilla Comparativa */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="py-4">
           <div
             className={`grid gap-4 sm:gap-6 grid-cols-1 ${
               elegidos.length === 2 ? "md:grid-cols-2" : elegidos.length >= 3 ? "md:grid-cols-2 xl:grid-cols-3" : ""
@@ -93,11 +79,11 @@ export function ComparadorHorarios({
               <Card key={index} className="flex flex-col space-y-4">
                 <div className="flex items-start justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                       Opción #{index + 1}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-zinc-900 dark:text-zinc-50">
-                      Puntaje: {item.score}%
+                      {item.score}/100 puntos
                     </h3>
                   </div>
                   <Badge color={item.score >= 80 ? "emerald" : item.score >= 50 ? "amber" : "rose"}>
@@ -114,9 +100,9 @@ export function ComparadorHorarios({
                     </span>
                   </div>
                   <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/50">
-                    <span className="block text-zinc-500 dark:text-zinc-400">Huecos / Libres</span>
+                    <span className="block text-zinc-500 dark:text-zinc-400">Entre clases</span>
                     <span className="font-bold text-amber-600 dark:text-amber-400">
-                      {item.minutosHuecos > 0 ? fmtDuracion(item.minutosHuecos) : "Sin huecos 🎉"}
+                      {item.minutosHuecos > 0 ? fmtDuracion(item.minutosHuecos) : "Sin huecos"}
                     </span>
                   </div>
                   <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/50">
@@ -136,7 +122,7 @@ export function ComparadorHorarios({
                 {/* Vista previa Grid */}
                 <div className="flex-1">
                   <span className="mb-2 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                    Horario Semanal:
+                    Clases por día
                   </span>
                   <GridSemana
                     sesiones={item.sesiones}
@@ -147,7 +133,6 @@ export function ComparadorHorarios({
             ))}
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

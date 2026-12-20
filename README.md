@@ -1,14 +1,16 @@
 # Horatriz
 
 Genera horarios universitarios optimizados a partir de tu oferta académica.
-Todo el procesamiento (parseo, agrupación por LIGA, generación y scoring) ocurre **100% en el navegador**: no hay base de datos ni API, por lo que tu información nunca sale del dispositivo.
+Todo el procesamiento (parseo, agrupación por LIGA, generación y scoring) ocurre **100% en el navegador**: no hay base de datos ni API, y los cursos se procesan en tu propio dispositivo.
 
 ## Cómo usarlo
 
-1. Copia el texto de tu oferta de cursos y pégalo en la app, súbelo como **foto** (OCR en el navegador) o como **archivo** (TXT, CSV, XLSX, XLS o PDF). El formato de impresión en texto del portal académico (con `NRC:`, `ID LIGA:`, `BLOQUE:` y horas `AM/PM`) se detecta automáticamente agrupando Teoría + Práctica/Laboratorio por el par de ligas que comparten.
-2. Revisa el parseo automático y corrige las filas marcadas en ámbar.
-3. Marca los cursos que quieres cursar y ajusta tus preferencias. Cada curso permite: asignar **créditos**, elegir **profesor preferido** y **fijar (📌)** la opción de horario que no debe moverse. También puedes **eliminar** un curso o **agregar más** sin perder lo configurado. Ajusta pesos (huecos, no madrugar, días libres, docentes, sedes) y el rango de **créditos objetivo**.
-4. Genera y elige entre los horarios rankeados de 0 a 100%, cada uno con sus horas de clase, huecos y créditos totales.
+Si es tu primera vez, abre **Guía paso a paso** para practicar con dos cursos sin cambiar tus datos. **Ayuda** abre el paso en el que estás. Para ver dónde copiar la tabla de UPAO, pulsa **Ver guía con imágenes**.
+
+1. En **Importar**, pega la tabla de tu portal o elige un archivo TXT, CSV, Excel o PDF. También puedes usar una foto o pegar una captura. Si quieres probar la aplicación primero, pulsa **Usar ejemplo** y **Detectar cursos**.
+2. En **Revisar**, abre cada curso para corregir sus clases. El filtro **Por revisar** muestra días u horas incompletas o inválidas. **Añadir cursos** permite combinar páginas de la oferta.
+3. En **Horarios**, selecciona cursos y abre sus ajustes para modificar créditos, docentes y secciones. Las preferencias ordenan las opciones y las reglas estrictas descartan horarios. En el celular encontrarás estos controles en **Ajustes**.
+4. Compara hasta tres alternativas. Puedes guardar una en **Mis horarios**, descargar una imagen PNG o un calendario iCal. **Compartir** copia un enlace con la oferta y las preferencias para que otra persona pueda calcular las opciones en su dispositivo.
 
 ## Estructura
 
@@ -30,13 +32,19 @@ tests/          # Vitest para parser, grupos, generador, scoring, OCR y archivos
 ## Comandos
 
 ```bash
+npm ci               # instalar las dependencias del lockfile
 npm run dev          # servidor de desarrollo
-npm test             # tests
 npm run lint         # eslint
 npm run typecheck    # tsc --noEmit
+npm test             # tests
 npm run build        # build de producción
+npm run start        # probar el build localmente
 ```
 
-### Nota sobre PDFs
+## Rendimiento y Vercel
 
-Los PDFs que son mapas de bits (escaneos) no contienen texto extraíble; en esos casos se recomienda pegar el texto directamente. PDF.js necesita descargar un worker desde CDN la primera vez que se procesa un archivo PDF.
+El proyecto usa el preset de Next.js y no requiere base de datos ni variables de entorno. La página inicial se genera estáticamente. El navegador busca hasta 60 horarios en segundo plano y cancela la búsqueda anterior si cambias tus preferencias. Si se alcanza el límite de dos segundos, el resultado puede ser parcial. Fijar secciones reduce las combinaciones pendientes.
+
+La aplicación incluye la fuente y el worker de PDF.js. Los PDF escaneados requieren una captura de la tabla. La primera lectura de una foto necesita conexión para descargar el lector y el modelo de español.
+
+Consulta [la arquitectura y la guía de verificación](docs/SYSTEM_DESIGN.md).

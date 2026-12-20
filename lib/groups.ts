@@ -137,16 +137,9 @@ export function agruparEnCursos(sesiones: Sesion[]): ResultadoAgrupacion {
         });
       }
     }
-    opciones.sort((a, b) => a.sesiones.length - b.sesiones.length);
-
-    const tieneNrc = opciones.some((o) => o.nrc);
-    const ordenar = (): void => {
-      opciones.sort(
-        (a, b) => a.sesiones.length - b.sesiones.length || a.id.localeCompare(b.id)
-      );
-    };
-    ordenar();
-    void tieneNrc;
+    opciones.sort(
+      (a, b) => a.sesiones.length - b.sesiones.length || a.id.localeCompare(b.id)
+    );
 
     cursos.push({
       codigo: (grupo.codigo || grupo.nombre).trim(),
@@ -248,14 +241,21 @@ export function combosPorTipo(sesiones: Sesion[]): Sesion[][] {
     porTipo.set(t, arr);
   }
   if (porTipo.size <= 1 || porTipo.has("")) return [sesiones];
-  const combos: Sesion[][] = [[]];
+  let combos: Sesion[][] = [[]];
   for (const arr of porTipo.values()) {
-    const sig: Sesion[][] = [];
-    for (const s of arr) {
-      for (const pre of combos) sig.push([...pre, s]);
+    // Un mismo NRC puede tener varias clases obligatorias en días distintos.
+    const alternativas = new Map<string, Sesion[]>();
+    for (const sesion of arr) {
+      const clave = sesion.nrc || sesion.id;
+      const bloques = alternativas.get(clave) ?? [];
+      bloques.push(sesion);
+      alternativas.set(clave, bloques);
     }
-    combos.length = 0;
-    combos.push(...sig);
+    const sig: Sesion[][] = [];
+    for (const bloques of alternativas.values()) {
+      for (const pre of combos) sig.push([...pre, ...bloques]);
+    }
+    combos = sig;
   }
   return combos;
 }
