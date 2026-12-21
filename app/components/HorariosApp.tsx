@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type {
   HorarioResult,
   ResultadoGeneracion,
@@ -30,7 +30,7 @@ const PasoCursosResultados = dynamic(() => import("./pasos/PasoCursosResultados"
 const PasoResultados = dynamic(() => import("./pasos/PasoResultados").then((m) => m.PasoResultados), { loading });
 const Guardados = dynamic(() => import("./Guardados").then((m) => m.Guardados), { loading });
 
-export default function HorariosApp({ permitirSalas = false }: { permitirSalas?: boolean }) {
+export default function HorariosApp({ permitirSalas = false, informacion }: { permitirSalas?: boolean; informacion?: ReactNode }) {
   const {
     paso,
     setPaso,
@@ -220,7 +220,7 @@ export default function HorariosApp({ permitirSalas = false }: { permitirSalas?:
               </svg></span>
             </h1>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
-              <p className="text-sm font-medium text-muted max-md:w-full sm:text-base">Combina tus cursos sin cruces.</p>
+              <p className="text-sm font-medium text-muted max-md:w-full sm:text-base">Generador de horarios gratis para la UPAO y otras universidades. Sin cruces.</p>
               <button type="button" className="link-action min-h-9 rounded-full border border-indigo-200 bg-surface px-3 text-[13px] dark:border-line"
                 onClick={() => setModal("ayuda")}>
                 <CirclePlay size={18} /> Guía paso a paso
@@ -287,6 +287,8 @@ export default function HorariosApp({ permitirSalas = false }: { permitirSalas?:
           />
         )}
       </main>
+      {/* La explicación solo acompaña la pantalla inicial. El HTML estático siempre la incluye. */}
+      {paso === 0 && informacion}
       <Footer enSala={enSala} />
       {(modal === "ayuda" || modal === "portal") && (
         <Guia pasoInicial={paso} mostrarPortal={modal === "portal"} onCerrar={() => setModal(null)} />

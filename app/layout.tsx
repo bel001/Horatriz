@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { SITIO } from "@/lib/sitio";
 import "./globals.css";
 
 const jakarta = localFont({
@@ -9,30 +10,44 @@ const jakarta = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://horatriz.vercel.app"),
-  title: "Horatriz - Generador Inteligente de Horarios Universitarios",
-  description:
-    "Crea y optimiza tu horario universitario sin cruces de forma automática. Simula combinaciones, evita horas muertas y elige a tus profesores preferidos.",
-  keywords: [
-    "Horatriz",
-    "Horarios UPAO",
-    "Generador de horarios universitarios",
-    "Simulador de horario",
-    "Horario universitario sin cruces",
-    "Optimizar horario universidad",
-    "Armar horario academico",
-    "UPAO",
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f8fe" },
+    { media: "(prefers-color-scheme: dark)", color: "#101323" },
   ],
-  authors: [{ name: "Horatriz Team" }],
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITIO.url),
+  title: {
+    default: "Horatriz · Generador de horarios UPAO y universitarios sin cruces",
+    template: "%s · Horatriz",
+  },
+  description: SITIO.descripcion,
+  applicationName: SITIO.nombre,
+  category: "education",
+  // Google no usa esta etiqueta para posicionar, pero otros buscadores sí la leen.
+  keywords: [
+    "generador de horarios UPAO",
+    "armar horario UPAO",
+    "horario UPAO matrícula",
+    "generador de horarios universitarios",
+    "horario universitario sin cruces",
+    "planificador de horarios universidad",
+    "simulador de horario universitario",
+    "horario con amigos",
+    "Horatriz",
+  ],
+  authors: [{ name: "Horatriz" }],
   creator: "Horatriz",
   publisher: "Horatriz",
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Horatriz - Tu Horario Universitario Ideal Sin Cruces",
+    title: "Horatriz · Arma tu horario universitario sin cruces",
     description:
-      "Genera e inspecciona las mejores combinaciones de horario universitario en segundos. 100% gratis.",
-    url: "https://horatriz.vercel.app",
-    siteName: "Horatriz",
+      "Pega tu oferta académica y obtén en segundos horarios sin cruces ni horas muertas. Gratis y también con tus amigos.",
+    url: "/",
+    siteName: SITIO.nombre,
     locale: "es_PE",
     type: "website",
     images: [
@@ -46,9 +61,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Horatriz - Generador de Horarios Universitarios",
+    title: "Horatriz · Generador de horarios universitarios sin cruces",
     description:
-      "Genera y optimiza tus horarios universitarios sin cruces de forma automática.",
+      "Pega tu oferta académica y obtén horarios sin cruces ni horas muertas. Gratis.",
     images: ["/og-image.png"],
   },
   robots: {

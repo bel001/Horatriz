@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowRight, Check, Copy, DoorOpen, LockKeyhole, Share2, UserRoundPlus, UsersRound } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowRight, Check, Copy, DoorOpen, LockKeyhole, MessageCircle, Share2, UserRoundPlus, UsersRound } from "lucide-react";
 import { inputCls } from "../ui";
 import { Modal } from "../Modal";
 
@@ -45,31 +45,81 @@ export function Entrada({ invitacion, error, ocupado, entrar, onCerrar }: {
   );
 }
 
+// Copia sin la API del portapapeles, que falta en algunos navegadores internos de apps.
+// El campo temporal debe crearse dentro del diálogo: fuera de él la página está inerte.
+function copiarConRespaldo(texto: string, dentro: HTMLElement) {
+  const campo = document.createElement("textarea");
+  campo.value = texto;
+  campo.setAttribute("readonly", "");
+  campo.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+  dentro.appendChild(campo);
+  campo.select();
+  campo.setSelectionRange(0, texto.length);
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    campo.remove();
+  }
+}
+
 export function Invitacion({ codigo }: { codigo: string }) {
-  const [copiado, marcar] = useState(false);
+  const [estado, cambiar] = useState<"" | "copiado" | "manual">("");
+  const caja = useRef<HTMLDivElement>(null);
+  const enlace = useRef<HTMLInputElement>(null);
   const url = location.origin + "/#sala=" + codigo;
+  const mensaje = "Únete a mi sala en Horatriz Juntos para armar nuestros horarios. Código: " + codigo + "\n" + url;
+
   async function copiar() {
+    let ok = false;
     try {
       await navigator.clipboard.writeText(url);
-      marcar(true);
-      setTimeout(() => marcar(false), 2200);
-    } catch { window.prompt("Copia la invitación", url); }
+      ok = true;
+    } catch {
+      ok = !!caja.current && copiarConRespaldo(url, caja.current);
+    }
+    if (ok) {
+      cambiar("copiado");
+      setTimeout(() => cambiar(""), 2500);
+    } else {
+      // Último recurso: dejar el enlace seleccionado para copiarlo a mano.
+      cambiar("manual");
+      enlace.current?.focus();
+      enlace.current?.select();
+    }
   }
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3">
-      <div>
-        <span className="block text-xs font-bold text-accent">Código de sala</span>
-        <strong data-testid="codigo-sala" className="text-xl font-extrabold tracking-[.12em] select-all">{codigo}</strong>
+    <div ref={caja} className="space-y-3 rounded-2xl bg-soft px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="block text-xs font-bold text-accent">Código de sala</span>
+          <strong data-testid="codigo-sala" className="text-xl font-extrabold tracking-[.12em] select-all">{codigo}</strong>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" className="link-action bg-surface px-3 text-xs shadow-xs" onClick={copiar}>
+            {estado === "copiado" ? <Check size={16} /> : <Copy size={16} />} {estado === "copiado" ? "¡Enlace copiado!" : "Copiar enlace"}
+          </button>
+          <a href={"https://wa.me/?text=" + encodeURIComponent(mensaje)} target="_blank" rel="noopener noreferrer"
+            className="link-action bg-[#1f9d55] px-3 text-xs text-white hover:bg-[#178246] hover:text-white">
+            <MessageCircle size={16} /> WhatsApp
+          </a>
+          {typeof navigator.share === "function" && <button type="button" className="icon-action bg-surface text-accent" aria-label="Compartir invitación"
+            onClick={() => navigator.share({ title: "Horatriz Juntos", text: mensaje }).catch(() => {})}><Share2 size={18} /></button>}
+        </div>
       </div>
-      <div className="flex items-center gap-1">
-        <button type="button" className="link-action bg-surface px-3 text-xs shadow-xs" onClick={copiar}>
-          {copiado ? <Check size={16} /> : <Copy size={16} />} {copiado ? "Copiado" : "Copiar enlace"}
-        </button>
-        {typeof navigator.share === "function" && <button type="button" className="icon-action text-accent" aria-label="Compartir invitación"
-          onClick={() => navigator.share({ title: "Horatriz Juntos", url }).catch(() => {})}><Share2 size={18} /></button>}
-      </div>
+      <label className="block text-xs font-semibold text-muted">Enlace de invitación
+        <input ref={enlace} readOnly value={url} onFocus={(e) => e.currentTarget.select()}
+          className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-foreground" />
+      </label>
+      <p aria-live="polite" className="text-xs leading-5 text-muted">
+        {estado === "manual" ? "Tu navegador no permite copiar automáticamente. El enlace quedó seleccionado: mantén pulsado y elige Copiar."
+          : estado === "copiado" ? "Pégalo en tu chat. Quien lo abra verá el código listo para entrar."
+          : "También pueden entrar con el código desde Armar con amigos › Unirme."}
+      </p>
       {["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) &&
-        <p className="w-full text-xs leading-5 text-muted">Este enlace apunta a tu computadora. Desde otro dispositivo, ingresa el código en la versión publicada de Horatriz.</p>}
+        <p className="text-xs leading-5 text-muted">Este enlace apunta a tu computadora. Desde otro dispositivo, ingresa el código en la versión publicada de Horatriz.</p>}
     </div>
   );
 }
