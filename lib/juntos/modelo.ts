@@ -4,6 +4,7 @@ export const objetivos = {
   libre: "Tiempo juntos", almuerzo: "Almorzar juntos", estudio: "Estudiar juntos",
   equilibrio: "Equilibrar horarios", personalizado: "Elegir una franja",
   entrada: "Llegar juntos", salida: "Salir juntos", clase: "Mismo curso y NRC",
+  ia: "Hazlo con IA (todo a la vez)",
 };
 export type Objetivo = keyof typeof objetivos;
 export interface Reglas {
@@ -51,6 +52,7 @@ export type Cambio =
   | { accion: "publicar"; opciones: Disponible[] }
   | { accion: "reglas"; reglas: Reglas }
   | { accion: "votar"; revision: number; voto: number | null }
+  | { accion: "pedirIA" }
   | { accion: "salir" }
   | { accion: "quitar"; idMiembro: string };
 

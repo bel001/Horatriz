@@ -1,5 +1,6 @@
 import { DIAS } from "../model";
 import { esViaje, type Disponible, type Franja, type Reglas } from "./modelo";
+import type { Coordinacion } from "./ia";
 
 type Ventana = Franja & { clave?: string };
 export type Encuentro = Ventana & { personas: number[] };
@@ -9,6 +10,8 @@ export interface Plan {
   minutos: number;
   calidad: number;
   valor: number;
+  // Solo en los planes de "Hazlo con IA": entradas, salidas y clases compartidas.
+  coordinacion?: Coordinacion[];
 }
 
 export function ventanas(opcion: Disponible, reglas: Reglas): Ventana[] {

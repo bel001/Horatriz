@@ -117,6 +117,12 @@ export function useSala(invitacion: string) {
     c.on("broadcast", { event: "quitar" }, ({ payload }) => {
       if (canal.current === c && payload?.id === a.id) salir("El organizador te retiró de la sala.");
     });
+    // Cualquiera puede pedir "Hazlo con IA". El organizador lo aplica para todo el grupo.
+    c.on("broadcast", { event: "pedirIA" }, () => {
+      const s = actual.current;
+      if (canal.current !== c || !s || s.miembros[0]?.id !== a.id || s.reglas.objetivo === "ia") return;
+      void publicarPresencia({ reglas: { ...s.reglas, objetivo: "ia" } }).catch(() => {});
+    });
 
     const suscrito = new Promise<void>((ok, mal) => {
       c.subscribe((estado) => {
@@ -207,6 +213,10 @@ export function useSala(invitacion: string) {
         case "votar":
           if (cambio.revision !== s.revision) throw new Aviso("Las opciones cambiaron. Revisa la nueva propuesta.");
           return await publicarPresencia({ voto: cambio.voto, votoRevision: cambio.revision });
+        case "pedirIA":
+          if (organizador) return await publicarPresencia({ reglas: { ...s.reglas, objetivo: "ia" } });
+          if (await c.send({ type: "broadcast", event: "pedirIA", payload: {} }) !== "ok") throw new Error();
+          return true;
         case "quitar":
           if (!organizador) throw new Aviso("Solo el organizador puede retirar participantes.");
           if (await c.send({ type: "broadcast", event: "quitar", payload: { id: cambio.idMiembro } }) !== "ok") throw new Error();
@@ -241,8 +251,9 @@ export function usePlanes(sala: Sala) {
     let worker: Worker | undefined;
     async function respaldo() {
       try {
-        const { combinar } = await import("@/lib/juntos/compatibilidad");
-        if (!cancelado) guardar({ revision, planes: combinar(grupo, reglas) });
+        const [{ combinar }, { optimizarTodo }] = await Promise.all([import("@/lib/juntos/compatibilidad"), import("@/lib/juntos/ia")]);
+        const planes = reglas.objetivo === "ia" ? optimizarTodo(grupo, reglas) : combinar(grupo, reglas);
+        if (!cancelado) guardar({ revision, planes });
       } catch {
         if (!cancelado) guardar({ revision, planes: [], fallo: true });
       }

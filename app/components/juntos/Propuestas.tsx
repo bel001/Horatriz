@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { ArrowRight, CalendarDays, CheckCheck, Clock3, Download, UsersRound, Vote } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCheck, Clock3, Download, Sparkles, UsersRound, Vote } from "lucide-react";
+import type { Coordinacion } from "@/lib/juntos/ia";
 import { DIAS, DIA_LABEL, type HorarioResult } from "@/lib/model";
 import { usePlanes } from "@/lib/hooks/useSala";
 import { esViaje, type Disponible, type Sala } from "@/lib/juntos/modelo";
@@ -41,22 +42,68 @@ function Semana({ sala, elegidas }: { sala: Sala; elegidas: Disponible[] }) {
   );
 }
 
+function BotonIA({ listo, pedido, ocupado, onIA }: { listo: boolean; pedido: boolean; ocupado: boolean; onIA: () => void }) {
+  return (
+    <div className="rounded-2xl bg-linear-to-r from-[#5052e8] to-[#8b5cf6] p-4 text-white">
+      <button type="button" disabled={!listo || ocupado || pedido} onClick={onIA}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white font-extrabold text-[#4043c9] shadow-sm hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-70">
+        <Sparkles size={19} /> {pedido ? "Pidiendo al organizador…" : "Hazlo con IA"}
+      </button>
+      <p className="mt-2 text-center text-xs leading-5 text-indigo-50">
+        {listo ? "Coordina a la vez huecos, almuerzo, entrada, salida y cursos en común, respetando las preferencias de cada uno."
+          : "Disponible cuando todos compartan su disponibilidad."}
+      </p>
+    </div>
+  );
+}
+
+const TITULOS = { entrada: "Llegan juntos", salida: "Salen juntos", clase: "Mismo curso y NRC" };
+
+// Una tarjeta por tipo y grupo de personas, con todos sus días o cursos.
+function agruparCoordinacion(lista: Coordinacion[], nombres: string[]) {
+  const grupos = new Map<string, { titulo: string; quienes: string; items: Map<string, string[]> }>();
+  for (const c of lista) {
+    const quienes = c.personas.map(p => nombres[p]).join(", ");
+    const llave = c.tipo + "|" + c.personas.join(",");
+    const g = grupos.get(llave) ?? grupos.set(llave, { titulo: TITULOS[c.tipo], quienes, items: new Map() }).get(llave)!;
+    // Teoría, práctica y laboratorio del mismo curso se muestran juntos: "MATE-201 (NRC 1, 2)".
+    const [curso, nrc] = c.tipo === "clase" ? c.clave.split(" · NRC ") : [DIA_LABEL[c.dia].slice(0, 3) + " " + fmtHora(c.hora), ""];
+    const nrcs = g.items.get(curso) ?? g.items.set(curso, []).get(curso)!;
+    if (nrc) nrcs.push(nrc);
+  }
+  return [...grupos.values()].map(g => ({
+    ...g, items: [...g.items].map(([k, nrcs]) => nrcs.length ? k + " (NRC " + nrcs.join(", ") + ")" : k),
+  }));
+}
+
 type Props = {
   sala: Sala; persona: number; horarios: HorarioResult[]; actual?: HorarioResult;
   guardado?: string; indices: number[]; ocupado: boolean;
   votar: (voto: number | null) => void; onElegir: (i: number) => void;
+  onIA: () => void;
 };
 
-export function Propuestas({ sala, persona, horarios, actual, guardado, indices, ocupado, votar, onElegir }: Props) {
+export function Propuestas({ sala, persona, horarios, actual, guardado, indices, ocupado, votar, onElegir, onIA }: Props) {
   const { miembros, reglas } = sala;
   const { resultado, pendiente } = usePlanes(sala);
   const miVoto = miembros[persona].voto;
   const [numero, ver] = useState(miVoto ?? 0);
   const [descargando, descargar] = useState(false);
+  const [pedido, pedir] = useState(false);
   const captura = useRef<HTMLDivElement>(null);
   const faltan = miembros.filter(m => !m.opciones.length);
+  const ia = reglas.objetivo === "ia";
+  function activarIA() {
+    pedir(true);
+    onIA();
+    // El organizador recibe la petición y cambia el objetivo. Si no responde, se puede volver a intentar.
+    setTimeout(() => pedir(false), 6000);
+  }
+  const boton = !ia && <BotonIA listo={!pendiente} pedido={pedido} ocupado={ocupado} onIA={activarIA} />;
   if (pendiente) return (
-    <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-indigo-200 bg-field px-5 py-8 text-center dark:border-line md:min-h-96">
+    <div className="space-y-4">
+    {boton}
+    <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-indigo-200 bg-field px-5 py-8 text-center dark:border-line md:min-h-80">
       <div className="mb-5 flex -space-x-2" aria-hidden="true">
         {[UsersRound, CalendarDays, Clock3].map((Icono, i) => <div key={i}
           className={"grid size-14 place-items-center rounded-full border-4 border-field " + ["bg-teal-100 text-teal-700", "z-10 -translate-y-3 bg-indigo-100 text-indigo-700", "bg-amber-100 text-amber-700"][i]}>
@@ -69,12 +116,17 @@ export function Propuestas({ sala, persona, horarios, actual, guardado, indices,
         "Falta compartir disponibilidad · " + faltan.map(m => m.nombre).join(", ")}</p>
       <p className="mt-5 max-w-xs text-xs leading-5 text-muted">En cuanto todos estén listos verán hasta tres propuestas aquí. Pueden cerrar esta ventana sin salir de la sala.</p>
     </div>
+    </div>
   );
-  if (!resultado) return <p role="status" className="py-10 text-center text-muted">Comparando las opciones del grupo…</p>;
+  if (!resultado) return <p role="status" className="flex items-center justify-center gap-2 py-10 text-center text-muted">
+    {ia && <Sparkles size={18} className="animate-pulse text-accent" />}
+    {ia ? "La IA está coordinando los horarios de todos…" : "Comparando las opciones del grupo…"}
+  </p>;
   if (resultado.fallo) return <p role="alert">No pudimos calcular las coincidencias. Vuelve a abrir la sala.</p>;
   const plan = resultado.planes[numero];
   if (!plan) return (
     <div className="space-y-4 rounded-xl bg-field p-5">
+      {boton}
       <h3 className="text-lg font-extrabold">Sin coincidencias por ahora</h3>
       <p className="leading-6 text-muted">Entre las opciones compartidas no encontramos una que cumpla el objetivo. Prueben otro día, reduzcan el mínimo o compartan más opciones.</p>
       <Semana sala={sala} elegidas={miembros.map(m => m.opciones[0])} />
@@ -101,16 +153,35 @@ export function Propuestas({ sala, persona, horarios, actual, guardado, indices,
     finally { descargar(false); }
   }
 
+  const nombres = miembros.map(m => m.nombre);
+  const soloHuecos = miembros.filter(m => m.opciones.every(o => !o.clases && !o.jornadas)).map(m => m.nombre);
+
   return <section className="min-w-0 space-y-3">
-    <h3 className="text-lg font-extrabold tracking-tight">Sus mejores coincidencias</h3>
+    {boton}
+    <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+      {ia && <Sparkles size={19} className="text-accent" />}{ia ? "Planes coordinados con IA" : "Sus mejores coincidencias"}
+    </h3>
+    {ia && soloHuecos.length > 0 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      {soloHuecos.join(", ")} {soloHuecos.length === 1 ? "comparte" : "comparten"} solo sus huecos, así que la IA no puede coordinar su entrada, salida ni cursos.
+    </p>}
     <div className="segmented">
       {resultado.planes.map((_, i) => <button type="button" key={i} aria-pressed={numero === i} onClick={() => ver(i)}>
         Plan {i + 1} {miVoto === i && <CheckCheck size={15} />}
       </button>)}
     </div>
     <div ref={captura} className="space-y-3 rounded-2xl bg-soft p-4">
-      <p className="text-xs font-bold text-accent">Horatriz Juntos · Plan {numero + 1}</p>
-      <p className="text-xl font-extrabold tracking-tight">{viaje ? plan.encuentros.length + " coincidencias" : fmtDuracion(plan.minutos) + (reglas.objetivo === "clase" ? " de clase en común" : " para compartir")}</p>
+      <p className="text-xs font-bold text-accent">Horatriz Juntos · Plan {numero + 1}{ia && " · IA"}</p>
+      <p className="text-xl font-extrabold tracking-tight">{ia ? (plan.minutos ? fmtDuracion(plan.minutos) + " juntos" : "Sin huecos en común")
+        : viaje ? plan.encuentros.length + " coincidencias" : fmtDuracion(plan.minutos) + (reglas.objetivo === "clase" ? " de clase en común" : " para compartir")}</p>
+      {agruparCoordinacion(plan.coordinacion ?? [], nombres).map(g => (
+        <div key={g.titulo + g.quienes} className="rounded-xl border-l-4 border-violet-500 bg-surface px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 font-bold">
+            <span>{g.titulo}</span><span className="text-xs text-muted">{g.quienes}</span>
+          </div>
+          <p className="mt-1 text-xs leading-5 wrap-anywhere text-accent tabular-nums">{g.items.join(" · ")}</p>
+        </div>
+      ))}
+      {ia && !!plan.encuentros.length && <p className="pt-1 text-xs font-bold text-muted">Tiempo libre en común</p>}
       {plan.encuentros.map((f, i) => (
         <div key={i} className="rounded-xl border-l-4 border-teal-500 bg-surface px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 font-bold">
@@ -120,14 +191,17 @@ export function Propuestas({ sala, persona, horarios, actual, guardado, indices,
           <p className="mt-1 text-xs leading-5 wrap-anywhere text-muted">{f.clave && f.clave + " · "}{f.personas.map(p => miembros[p].nombre).join(", ")}</p>
         </div>
       ))}
-      <p className="text-xs font-medium text-muted">Puntaje personal promedio · {plan.calidad}/100</p>
+      <p className="text-xs font-medium text-muted">
+        {ia ? "Ajuste a las preferencias de cada uno · " + elegidas.map((o, i) => nombres[i] + " " + o.puntos).join(" · ")
+          : "Puntaje personal promedio · " + plan.calidad + "/100"}
+      </p>
     </div>
     {sugerencia && <div className="rounded-xl border border-line p-3">
       <p className="font-bold wrap-anywhere">{guardado ? "Tu horario fijo · " + guardado : "Tu horario para este plan · Opción " + (indice + 1)}</p>
       {!guardado && <>
         <p className="mt-1 text-xs leading-5 wrap-anywhere text-muted">{cambios.length ? "Secciones sugeridas" : "Ya estás viendo la opción compatible."}</p>
         {cambios.map(({ curso, opcion }) => <p key={curso.codigo} className="text-xs leading-5 wrap-anywhere">{curso.nombre} → {opcion.seccion || opcion.nrc}{opcion.seccion && opcion.nrc && " · NRC " + opcion.nrc}</p>)}
-        <button type="button" className="link-action px-0" onClick={() => onElegir(indice)}>Ver en mi horario <ArrowRight size={16} /></button>
+        <button type="button" className="link-action px-0" onClick={() => onElegir(indice)}>Aplicar a mi horario <ArrowRight size={16} /></button>
       </>}
     </div>}
     <div className="flex flex-wrap items-center justify-between gap-2">

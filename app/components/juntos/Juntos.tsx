@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, ChevronRight, CircleHelp, Crown, DoorOpen, LockKeyhole, UserMinus, UsersRound } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, CircleHelp, Crown, DoorOpen, LockKeyhole, Sparkles, UserMinus, UsersRound } from "lucide-react";
 import type { BloquePersonal, HorarioResult, ResultadoGeneracion } from "@/lib/model";
 import type { BorradorGuardado } from "@/lib/hooks/useEstadoHorarios";
 import { useSala } from "@/lib/hooks/useSala";
@@ -78,6 +78,17 @@ function SalaActiva({ sala, id, conexion, abierto, onAbrir, onCerrar, onElegir, 
     }
   }
 
+  // Para que la IA coordine entrada, salida y cursos hacen falta las horas de clase y los NRC.
+  const faltanDetalles = reglas.objetivo === "ia" && !!listo && !!vigente && (privacidad === "libres" || !viaje);
+  async function ampliar() {
+    if (!publicado) return;
+    const nuevo = privacidad === "libres" ? "cursos" : privacidad;
+    if (await cambiar({ accion: "publicar", opciones: publicado.opciones.map(h => disponibilidad(h, bloqueos ?? [], nuevo, true)) })) {
+      nivel(nuevo);
+      compartirViaje(true);
+    }
+  }
+
   const aviso = sinRed ? "Reconectando…" : !listo ? "Comparte tus huecos" :
     listos === miembros.length && listos > 1 ? "Ver coincidencias" : "Invita a tus amigos";
   return (
@@ -125,6 +136,11 @@ function SalaActiva({ sala, id, conexion, abierto, onAbrir, onCerrar, onElegir, 
                     <p className="flex gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                       <Check size={17} /> {publicado.guardado ? publicado.guardado.nombre : publicado.opciones.length === 1 ? "Horario fijo" : publicado.opciones.length + " opciones compartidas"}
                     </p>
+                    {faltanDetalles && <div className="space-y-2 rounded-xl bg-soft p-3">
+                      <p className="flex gap-2 text-xs leading-5 font-semibold text-accent"><Sparkles size={16} className="shrink-0" />
+                        Para que la IA coordine tu entrada, salida y cursos, comparte tus horas de clase y NRC. Docentes y aulas siguen privados.</p>
+                      <Btn disabled={bloqueado} className="w-full" onClick={ampliar}>Compartir horas y NRC</Btn>
+                    </div>}
                     <Btn variant="secondary" disabled={bloqueado} className="w-full" onClick={() => cambiar({ accion: "publicar", opciones: [] })}>Retirar y editar</Btn>
                   </>
                 ) : (
@@ -160,7 +176,7 @@ function SalaActiva({ sala, id, conexion, abierto, onAbrir, onCerrar, onElegir, 
             <Propuestas key={sala.revision} sala={sala} persona={persona} horarios={vigente ? publicado.opciones : []}
               actual={actual} guardado={publicado?.guardado?.nombre} indices={publicado?.indices ?? []} ocupado={bloqueado}
               votar={voto => cambiar({ accion: "votar", revision: sala.revision, voto })}
-              onElegir={onElegir} />
+              onElegir={onElegir} onIA={() => { void cambiar({ accion: "pedirIA" }); }} />
           </div>
           <details className="rounded-xl bg-field p-3 leading-6 text-muted">
             <summary className="font-bold text-accent"><CircleHelp size={16} className="mr-2 inline" />Cómo organizarse</summary>
@@ -168,7 +184,8 @@ function SalaActiva({ sala, id, conexion, abierto, onAbrir, onCerrar, onElegir, 
               <li>Invita con el código. Cada persona importa sus cursos o elige un horario guardado.</li>
               <li>El organizador elige el objetivo. Asegúrense de estar en el mismo campus y ciclo.</li>
               <li>Compartan sus opciones. Para ver descansos cuentan los huecos entre clases presenciales, descontando clases virtuales y bloqueos.</li>
-              <li>Voten por un plan y abran la opción sugerida en sus horarios para guardarla. Cambiar una publicación o el objetivo reinicia los votos.</li>
+              <li>O pulsen «Hazlo con IA»: busca a la vez tiempo juntos, almuerzo, entrada, salida y cursos en común, sin sacrificar demasiado las preferencias de nadie.</li>
+              <li>Voten por un plan y pulsen «Aplicar a mi horario» para guardarlo. Cambiar una publicación o el objetivo reinicia los votos.</li>
             </ol>
           </details>
           <div className="flex flex-wrap items-center justify-between gap-2">
